@@ -66,6 +66,15 @@ function insertStatement(table, columns, values, { orIgnore = false } = {}) {
 }
 
 
+// Splits a semicolon-separated list into an array
+//   If the value is undefined, "None", or an empty string, it returns an empty array
+//   Otherwise, it splits the value by semicolons and returns the resulting array
+function splitList(value) {
+  if (value === undefined || value === "None" || value === "") return [];
+  return value.split(";");
+}
+
+
 // ------------------------------------------------------------
 // Main
 // ------------------------------------------------------------
@@ -80,6 +89,12 @@ function main() {
 
   // Log the number of columns in the header and the number of data lines found
   console.log(`Header has ${header.length} columns, ${lines.length - 1} data lines found.`);
+
+  // Create a map to store protein statements
+  //   key: uniprot_id 
+  //   value: corresponding SQL statement
+  const proteinStatements = new Map(); // uniprot_id -> statement
+  let skippedMismatch = 0;
 
   // Prepare the output SQL file
   const out = [];
@@ -127,16 +142,85 @@ function main() {
         ]
       )
     );
+
+    // --- Proteins + complex_subunit ---
+    // Split the semicolon-separated lists into arrays
+    const uniprotList = splitList(uniprotIds);
+    const entrezList = splitList(entrezIds);
+    const proteinNameList = splitList(proteinNames);
+    const geneNameList = splitList(geneNames);
+    const geneSynList = splitList(geneSyns);
+    const swissprotOrgList = splitList(swissprotOrganism);
+    // Check if the lengths of the other lists match the length of the UniProt list
+    // The UniProt ID is the anchor -> we check against it
+    const entrezAligned = entrezList.length === uniprotList.length;
+    const namesAligned = proteinNameList.length === uniprotList.length;
+    const geneAligned = geneNameList.length === uniprotList.length;
+    const synAligned = geneSynList.length === uniprotList.length;
+    const orgAligned = swissprotOrgList.length === uniprotList.length;
+
+    // If any of the lists are not aligned with the UniProt list, increment the skippedMismatch counter
+    if (!entrezAligned || !namesAligned || !geneAligned) skippedMismatch++;
+
+    // Iterate over each UniProt ID and generate SQL INSERT statements for the "protein" and "complex_subunit" tables
+    uniprotList.forEach((uniprotId, idx) => {
+      // Skip if the UniProt ID is empty
+      if (!uniprotId) return; 
+      // If the protein statement for this UniProt ID has not been generated yet, create it
+      if (!proteinStatements.has(uniprotId)) {
+        proteinStatements.set(
+          uniprotId,
+          insertStatement(
+            // Table name
+            "protein",
+            // Columns to insert
+            [
+              "uniprot_id", "entrez_id", "gene_name", "gene_syn", "protein_name", "organism"
+            ],
+            // Values to insert, normalized and converted as needed
+            [
+              uniprotId,
+              entrezAligned && entrezList[idx] ? Number(entrezList[idx]) || null : null,
+              geneAligned ? normalize(geneNameList[idx]) : null,
+              synAligned ? normalize(geneSynList[idx]) : null,
+              namesAligned ? normalize(proteinNameList[idx]) : null,
+              orgAligned ? normalize(swissprotOrgList[idx]) : null,
+            ],
+            { orIgnore: true }
+          )
+        );
+      }
+
+      // Add the protein INSERT statement to the output
+      out.push(
+        insertStatement("complex_subunit", ["complex_id", "uniprot_id"], [Number(complexId), uniprotId], { orIgnore: true })
+      );
+    });
   }
 
-  // Commit the transaction to finalize the inserts
-  out.push("");
-  out.push("COMMIT;");
-  out.push("");
 
-  // Write the generated SQL statements to the output file and log the completion message
-  fs.writeFileSync(OUTPUT_FILE, out.join("\n"), "utf-8");
-  console.log(`Written: ${OUTPUT_FILE}`);
+  // Commit the transaction to finalize the inserts
+  //   Deduplicate the collected protein/term statements before the lines that reference 
+  //   them via foreign keys, so that the insertion order respects the foreign key constraints
+  const finalOut = [
+    ...out.slice(0, 4), // BEGIN TRANSACTION + blank line
+    "-- Proteins (deduplicated)",
+    ...proteinStatements.values(),
+    "",
+    "-- Complex tables and all join tables",
+    ...out.slice(4),
+    "",
+    "COMMIT;",
+    "",
+  ];
+
+  // Write the generated SQL statements to the output file
+  fs.writeFileSync(OUTPUT_FILE, finalOut.join("\n"), "utf-8");
+
+  // Log the results of the SQL generation process
+  console.log(`Generated SQL file: ${OUTPUT_FILE}`);
+  console.log(`Proteins: ${proteinStatements.size}`);
+  console.log(`Complexes with mismatched subunits: ${skippedMismatch}`);
 }
 
 main();
