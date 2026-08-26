@@ -95,6 +95,7 @@ function main() {
   //   value: corresponding SQL statement
   const proteinStatements = new Map(); // uniprot_id -> statement
   const goTermStatements = new Map(); // go_id -> statement
+  const funcatStatements = new Map(); // funcat_id -> statement
   let skippedMismatch = 0;
 
   // Prepare the output SQL file
@@ -163,6 +164,7 @@ function main() {
     // If any of the lists are not aligned with the UniProt list, increment the skippedMismatch counter
     if (!entrezAligned || !namesAligned || !geneAligned) skippedMismatch++;
 
+    // --- Proteins + complex_subunit ---
     // Iterate over each UniProt ID and generate SQL INSERT statements for the "protein" and "complex_subunit" tables
     uniprotList.forEach((uniprotId, idx) => {
       // Skip if the UniProt ID is empty
@@ -198,6 +200,7 @@ function main() {
       );
     });
 
+
     // --- GO Terms ---
     // Split the semicolon-separated lists of GO IDs and descriptions into arrays
     const goIdList = splitList(goIds);
@@ -220,6 +223,22 @@ function main() {
       // Add the complex_go_term INSERT statement to the output
       out.push(insertStatement("complex_go_term", ["complex_id", "go_id"], [Number(complexId), goId], { orIgnore: true }));
     });
+
+
+    // --- FunCat Terms ---
+    const funcatIdList = splitList(funcatIds);
+    const funcatDescList = splitList(funcatDescriptions);
+    const funcatAligned = funcatDescList.length === funcatIdList.length;
+    funcatIdList.forEach((funcatId, idx) => {
+      if (!funcatId) return;
+      if (!funcatStatements.has(funcatId)) {
+        funcatStatements.set(
+          funcatId,
+          insertStatement("funcat_term", ["funcat_id", "description"], [funcatId, funcatAligned ? normalize(funcatDescList[idx]) : null], { orIgnore: true })
+        );
+      }
+      out.push(insertStatement("complex_funcat_term", ["complex_id", "funcat_id"], [Number(complexId), funcatId], { orIgnore: true }));
+    });
   }
 
 
@@ -236,6 +255,10 @@ function main() {
     "-- GO Terms (deduplicated)",
     ...goTermStatements.values(),
     "",
+    // Deduplicated FunCat term statements
+    "-- FunCat Terms (deduplicated)",
+    ...funcatStatements.values(),
+    "",
     // Complex tables and join tables
     "-- Complex tables and all join tables",
     ...out.slice(4),
@@ -249,7 +272,7 @@ function main() {
 
   // Log the results of the SQL generation process
   console.log(`Generated SQL file: ${OUTPUT_FILE}`);
-  console.log(`Proteins: ${proteinStatements.size}, GO-Terms: ${goTermStatements.size}`);
+  console.log(`Proteins: ${proteinStatements.size}, GO-Terms: ${goTermStatements.size}, FunCat-Terms: ${funcatStatements.size}`);
   console.log(`Complexes with mismatched subunits: ${skippedMismatch}`);
 }
 
