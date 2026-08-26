@@ -19,3 +19,14 @@ CREATE TABLE complex (
     disease_comment         TEXT,
     subunits_comment        TEXT
 );
+
+
+-- A single protein/gene (extracted from the subunit columns, deduplicated)
+CREATE TABLE protein (
+    uniprot_id      TEXT PRIMARY KEY,   -- e.g., 'P41182'
+    entrez_id       INTEGER,
+    gene_name       TEXT,
+    gene_syn        TEXT,
+    protein_name    TEXT,
+    organism        TEXT
+);
