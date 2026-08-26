@@ -53,3 +53,16 @@ CREATE TABLE complex_go_term (
     go_id       TEXT    NOT NULL REFERENCES go_term(go_id) ON DELETE CASCADE,
     PRIMARY KEY (complex_id, go_id)
 );
+
+
+-- FunCat Terms (Functional Catalogue), extracted from columns 11/12
+CREATE TABLE funcat_term (
+    funcat_id       TEXT PRIMARY KEY,   -- e.g., '70.10'
+    description     TEXT
+);
+
+CREATE TABLE complex_funcat_term (
+    complex_id  INTEGER NOT NULL REFERENCES complex(complex_id) ON DELETE CASCADE,
+    funcat_id   TEXT    NOT NULL REFERENCES funcat_term(funcat_id) ON DELETE CASCADE,
+    PRIMARY KEY (complex_id, funcat_id)
+);
