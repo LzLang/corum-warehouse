@@ -30,3 +30,13 @@ CREATE TABLE protein (
     protein_name    TEXT,
     organism        TEXT
 );
+
+
+-- n:m association: which proteins are subunits of which complex
+-- A complex contains many proteins, and a protein is part of many complexes
+-- -> This is a many-to-many relationship, so we need a join table
+CREATE TABLE complex_subunit (
+    complex_id  INTEGER NOT NULL REFERENCES complex(complex_id) ON DELETE CASCADE,
+    uniprot_id  TEXT    NOT NULL REFERENCES protein(uniprot_id) ON DELETE CASCADE,
+    PRIMARY KEY (complex_id, uniprot_id)    -- composite primary key to ensure uniqueness of the pair
+);
