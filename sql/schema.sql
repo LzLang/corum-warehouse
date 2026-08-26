@@ -40,3 +40,16 @@ CREATE TABLE complex_subunit (
     uniprot_id  TEXT    NOT NULL REFERENCES protein(uniprot_id) ON DELETE CASCADE,
     PRIMARY KEY (complex_id, uniprot_id)    -- composite primary key to ensure uniqueness of the pair
 );
+
+
+-- GO terms (Gene Ontology), extracted from columns 9 and 10
+CREATE TABLE go_term (
+    go_id           TEXT PRIMARY KEY,   -- e.g., 'GO:0006265'
+    description     TEXT
+);
+
+CREATE TABLE complex_go_term (
+    complex_id  INTEGER NOT NULL REFERENCES complex(complex_id) ON DELETE CASCADE,
+    go_id       TEXT    NOT NULL REFERENCES go_term(go_id) ON DELETE CASCADE,
+    PRIMARY KEY (complex_id, go_id)
+);
