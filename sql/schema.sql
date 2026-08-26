@@ -8,9 +8,10 @@ PRAGMA foreign_keys = ON;
 
 -- One protein complex (1 row in allComplexes.txt)
 CREATE TABLE complex (
-    complex_id              INTEGER PRIMARY KEY,    -- corresponds to ComplexID from CORUM
+    complex_id              INTEGER PRIMARY KEY,            -- corresponds to ComplexID from CORUM
     complex_name            TEXT NOT NULL,
     organism                TEXT NOT NULL DEFAULT 'Human',  -- default organism is human
+    --- Maybe 'Human' is not the best default, need to revisit this later
     synonyms                TEXT,
     cell_line               TEXT,
     purification_method     TEXT,
@@ -50,8 +51,8 @@ CREATE TABLE go_term (
 
 CREATE TABLE complex_go_term (
     complex_id  INTEGER NOT NULL REFERENCES complex(complex_id) ON DELETE CASCADE,
-    go_id       TEXT    NOT NULL REFERENCES go_term(go_id) ON DELETE CASCADE,
-    PRIMARY KEY (complex_id, go_id)
+    go_id       TEXT    NOT NULL REFERENCES go_term(go_id)      ON DELETE CASCADE,
+    PRIMARY KEY (complex_id, go_id)         -- composite primary key to ensure uniqueness of the pair
 );
 
 
@@ -62,7 +63,7 @@ CREATE TABLE funcat_term (
 );
 
 CREATE TABLE complex_funcat_term (
-    complex_id  INTEGER NOT NULL REFERENCES complex(complex_id) ON DELETE CASCADE,
-    funcat_id   TEXT    NOT NULL REFERENCES funcat_term(funcat_id) ON DELETE CASCADE,
-    PRIMARY KEY (complex_id, funcat_id)
+    complex_id  INTEGER NOT NULL REFERENCES complex(complex_id)     ON DELETE CASCADE,
+    funcat_id   TEXT    NOT NULL REFERENCES funcat_term(funcat_id)  ON DELETE CASCADE,
+    PRIMARY KEY (complex_id, funcat_id)     -- composite primary key to ensure uniqueness of the pair
 );
