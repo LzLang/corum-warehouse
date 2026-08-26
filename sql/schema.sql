@@ -67,3 +67,28 @@ CREATE TABLE complex_funcat_term (
     funcat_id   TEXT    NOT NULL REFERENCES funcat_term(funcat_id)  ON DELETE CASCADE,
     PRIMARY KEY (complex_id, funcat_id)     -- composite primary key to ensure uniqueness of the pair
 );
+
+
+-- ------------------------------------------------------------
+-- Indexes for typical access patterns (searches, sorting, joins)
+--
+-- Without an index, SQLite may need to scan many/all rows during a search
+--  -> e.g. WHERE organism = “Human” (full table scan)
+--  -> poor practice not to index for predictable search patterns.
+--
+-- Therefore, queries filtering by complex_id can use this index, 
+-- but queries filtering only by uniprot_id cannot use it efficiently.
+-- An additional index on uniprot_id is therefore needed for
+-- reverse lookups from protein -> complexes.
+--
+-- The same principle applies to complex_go_term and
+-- complex_funcat_term: their primary keys are ordered by complex_id
+-- first, so separate indexes on go_id and funcat_id support
+-- reverse lookups from term -> complexes.
+-- ------------------------------------------------------------
+CREATE INDEX idx_complex_name        ON complex(complex_name);
+CREATE INDEX idx_complex_organism    ON complex(organism);
+CREATE INDEX idx_protein_gene_name   ON protein(gene_name);
+CREATE INDEX idx_complex_subunit_pid ON complex_subunit(uniprot_id);
+CREATE INDEX idx_complex_go_go       ON complex_go_term(go_id);
+CREATE INDEX idx_complex_funcat_fc   ON complex_funcat_term(funcat_id);
