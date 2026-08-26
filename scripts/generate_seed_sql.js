@@ -80,6 +80,63 @@ function main() {
 
   // Log the number of columns in the header and the number of data lines found
   console.log(`Header has ${header.length} columns, ${lines.length - 1} data lines found.`);
+
+  // Prepare the output SQL file
+  const out = [];
+  out.push("-- sql/seed.sql");
+  out.push("-- Automatically generated from data/allComplexes.txt by scripts/generate_seed_sql.js");
+  out.push("");
+  // Start a transaction to ensure that all inserts are treated as a single unit of work
+  out.push("BEGIN TRANSACTION;");
+  out.push("");
+
+  // Process each data line and generate SQL INSERT statements
+  for (let i = 1; i < lines.length; i++) {
+    // Split the current line into columns using tab as the delimiter
+    const cols = lines[i].split("\t");
+    // Check if the number of columns matches the header length
+    if (cols.length !== header.length) {
+      // If the number of columns does not match, log a warning and skip this line
+      console.warn(`Line ${i + 1} skipped: ${cols.length} instead of ${header.length} columns.`);
+      continue;
+    }
+
+    // Destructure the columns into individual variables for easier access
+    const [
+      complexId, complexName, organism, synonyms, cellLine, uniprotIds, entrezIds, purification,
+      goIds,goDescriptions, funcatIds, funcatDescriptions, pubmedId, complexComment,
+      diseaseComment, subunitsComment, swissprotOrganism, proteinNames, geneNames, geneSyns,
+      // Keep trailing comma for consistent formatting
+    ] = cols;
+
+    // Generate an SQL INSERT statement for the "complex" table using the extracted values
+    out.push(
+      insertStatement(
+        // Table name
+        "complex",
+        // Columns to insert
+        [
+            "complex_id", "complex_name", "organism", "synonyms", "cell_line", "purification_method", 
+            "pubmed_id", "complex_comment", "disease_comment", "subunits_comment"
+        ],
+        // Values to insert, normalized and converted as needed
+        [
+          Number(complexId), complexName, normalize(organism) || "Human", normalize(synonyms),
+          normalize(cellLine), normalize(purification), pubmedId ? Number(pubmedId) : null,
+          normalize(complexComment), normalize(diseaseComment), normalize(subunitsComment),
+        ]
+      )
+    );
+  }
+
+  // Commit the transaction to finalize the inserts
+  out.push("");
+  out.push("COMMIT;");
+  out.push("");
+
+  // Write the generated SQL statements to the output file and log the completion message
+  fs.writeFileSync(OUTPUT_FILE, out.join("\n"), "utf-8");
+  console.log(`Written: ${OUTPUT_FILE}`);
 }
 
 main();
