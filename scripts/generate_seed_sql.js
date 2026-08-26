@@ -94,6 +94,7 @@ function main() {
   //   key: uniprot_id 
   //   value: corresponding SQL statement
   const proteinStatements = new Map(); // uniprot_id -> statement
+  const goTermStatements = new Map(); // go_id -> statement
   let skippedMismatch = 0;
 
   // Prepare the output SQL file
@@ -196,6 +197,29 @@ function main() {
         insertStatement("complex_subunit", ["complex_id", "uniprot_id"], [Number(complexId), uniprotId], { orIgnore: true })
       );
     });
+
+    // --- GO Terms ---
+    // Split the semicolon-separated lists of GO IDs and descriptions into arrays
+    const goIdList = splitList(goIds);
+    const goDescList = splitList(goDescriptions);
+    // Check if the lengths of the GO ID list and GO description list are aligned
+    const goAligned = goDescList.length === goIdList.length;
+    
+    // Iterate over each GO ID and generate SQL INSERT statements for the "go_term" and "complex_go_term" tables
+    goIdList.forEach((goId, idx) => {
+      // Skip if the GO ID is empty
+      if (!goId) return;
+      // If the GO term statement for this GO ID has not been generated yet, create it
+      if (!goTermStatements.has(goId)) {
+        goTermStatements.set(
+          goId,
+          insertStatement("go_term", ["go_id", "description"], [goId, goAligned ? normalize(goDescList[idx]) : null], { orIgnore: true })
+        );
+      }
+
+      // Add the complex_go_term INSERT statement to the output
+      out.push(insertStatement("complex_go_term", ["complex_id", "go_id"], [Number(complexId), goId], { orIgnore: true }));
+    });
   }
 
 
@@ -204,9 +228,15 @@ function main() {
   //   them via foreign keys, so that the insertion order respects the foreign key constraints
   const finalOut = [
     ...out.slice(0, 4), // BEGIN TRANSACTION + blank line
+    // Deduplicated protein statements
     "-- Proteins (deduplicated)",
     ...proteinStatements.values(),
     "",
+    // Deduplicated GO term statements
+    "-- GO Terms (deduplicated)",
+    ...goTermStatements.values(),
+    "",
+    // Complex tables and join tables
     "-- Complex tables and all join tables",
     ...out.slice(4),
     "",
@@ -219,7 +249,7 @@ function main() {
 
   // Log the results of the SQL generation process
   console.log(`Generated SQL file: ${OUTPUT_FILE}`);
-  console.log(`Proteins: ${proteinStatements.size}`);
+  console.log(`Proteins: ${proteinStatements.size}, GO-Terms: ${goTermStatements.size}`);
   console.log(`Complexes with mismatched subunits: ${skippedMismatch}`);
 }
 
