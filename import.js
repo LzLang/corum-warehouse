@@ -14,6 +14,15 @@ const SEED_FILE = path.join(__dirname, "sql", "seed.sql");
 const DB_FILE = path.join(__dirname, "corum.db");
 
 function main() {
+  // Check if the schema.sql and seed.sql file exists
+  if (!fs.existsSync(SCHEMA_FILE) || !fs.existsSync(SEED_FILE)) {
+    console.error(
+      `Error: ${SCHEMA_FILE} or ${SEED_FILE} not found.\n` +
+      'Please check that the files exist and are in the correct location.\n' +
+      `Please run 'node scripts/generate_seed_sql.js' first.`
+    );
+    process.exit(1);
+  }
   // Remove the existing database file if it exists
   if (fs.existsSync(DB_FILE)) fs.unlinkSync(DB_FILE);
   // Create a new database
