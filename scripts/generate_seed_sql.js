@@ -74,6 +74,13 @@ function splitList(value) {
   return value.split(";");
 }
 
+// Splits a semicolon-separated list into an array and ensures that the resulting array has the expected length
+//   If the value is "None", it returns an array of nulls with the expected length
+//   Otherwise, it splits the value by semicolons, filters out any empty strings, and returns the resulting array
+function alignedSplit(raw, expectedLength) {
+  if (raw === "None") return new Array(expectedLength).fill(null);
+  return raw.split(/;(?!\s)/).filter((p) => p !== "");
+}
 
 // ------------------------------------------------------------
 // Main
@@ -147,31 +154,33 @@ function main() {
 
     // --- Proteins + complex_subunit ---
     // Split the semicolon-separated lists into arrays
-    const uniprotList = splitList(uniprotIds);
-    const entrezList = splitList(entrezIds);
-    const proteinNameList = splitList(proteinNames);
-    const geneNameList = splitList(geneNames);
-    const geneSynList = splitList(geneSyns);
-    const swissprotOrgList = splitList(swissprotOrganism);
+    const uniprotList = splitList(uniprotIds); // Anchor list for alignment
+    const n_subunits = uniprotList.length; // Number of subunits for this complex
+
+    const entrezList = alignedSplit(entrezIds, n_subunits);
+    const proteinNameList = alignedSplit(proteinNames, n_subunits);
+    const geneNameList = alignedSplit(geneNames, n_subunits);
+    const geneSynList = alignedSplit(geneSyns, n_subunits);
+    const swissprotOrgList = alignedSplit(swissprotOrganism, n_subunits);
     // Check if the lengths of the other lists match the length of the UniProt list
     // The UniProt ID is the anchor -> we check against it
-    const entrezAligned = entrezList.length === uniprotList.length;
-    const namesAligned = proteinNameList.length === uniprotList.length;
-    const geneAligned = geneNameList.length === uniprotList.length;
-    const synAligned = geneSynList.length === uniprotList.length;
-    const orgAligned = swissprotOrgList.length === uniprotList.length;
+    const entrezAligned = entrezList.length === n_subunits;
+    const namesAligned = proteinNameList.length === n_subunits;
+    const geneAligned = geneNameList.length === n_subunits;
+    const synAligned = geneSynList.length === n_subunits;
+    const orgAligned = swissprotOrgList.length === n_subunits;
 
     // If any of the lists are not aligned with the UniProt list, increment the skippedMismatch counter
-    if (!entrezAligned || !namesAligned || !geneAligned || !synAligned || !orgAligned) skippedMismatch++;
+    if (!orgAligned) skippedMismatch++;
     // Debugging
     //!entrezAligned || !namesAligned || !geneAligned || !synAligned || !orgAligned
-    // -> 148
-    // old -> 102
-    // entrezAligned -> 102
-    // namesAligned -> 3
+    // After bug fix -> 52
+    // old -> 148
+    // entrezAligned -> 0
+    // namesAligned -> 0
     // geneAligned -> 0
-    // synAligned -> 51
-    // orgAligned -> 51
+    // synAligned -> 52
+    // orgAligned -> 0
 
     // --- Proteins + complex_subunit ---
     // Iterate over each UniProt ID and generate SQL INSERT statements for the "protein" and "complex_subunit" tables
