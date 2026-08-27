@@ -163,9 +163,9 @@ function main() {
 
     // If any of the lists are not aligned with the UniProt list, increment the skippedMismatch counter
     if (!entrezAligned || !namesAligned || !geneAligned || !synAligned || !orgAligned) skippedMismatch++;
-    // Debugging output to show the alignment status of each list
+    // Debugging
     //!entrezAligned || !namesAligned || !geneAligned || !synAligned || !orgAligned
-    // -> 158
+    // -> 148
     // old -> 102
     // entrezAligned -> 102
     // namesAligned -> 3
