@@ -162,7 +162,16 @@ function main() {
     const orgAligned = swissprotOrgList.length === uniprotList.length;
 
     // If any of the lists are not aligned with the UniProt list, increment the skippedMismatch counter
-    if (!entrezAligned || !namesAligned || !geneAligned) skippedMismatch++;
+    if (!entrezAligned || !namesAligned || !geneAligned || !synAligned || !orgAligned) skippedMismatch++;
+    // Debugging output to show the alignment status of each list
+    //!entrezAligned || !namesAligned || !geneAligned || !synAligned || !orgAligned
+    // -> 158
+    // old -> 102
+    // entrezAligned -> 102
+    // namesAligned -> 3
+    // geneAligned -> 0
+    // synAligned -> 51
+    // orgAligned -> 51
 
     // --- Proteins + complex_subunit ---
     // Iterate over each UniProt ID and generate SQL INSERT statements for the "protein" and "complex_subunit" tables
@@ -207,6 +216,8 @@ function main() {
     const goDescList = splitList(goDescriptions);
     // Check if the lengths of the GO ID list and GO description list are aligned
     const goAligned = goDescList.length === goIdList.length;
+    // if (!goAligned) skippedMismatch++;
+    // -> 0
     
     // Iterate over each GO ID and generate SQL INSERT statements for the "go_term" and "complex_go_term" tables
     goIdList.forEach((goId, idx) => {
@@ -229,6 +240,9 @@ function main() {
     const funcatIdList = splitList(funcatIds);
     const funcatDescList = splitList(funcatDescriptions);
     const funcatAligned = funcatDescList.length === funcatIdList.length;
+    // if (!funcatAligned) skippedMismatch++;
+    // -> 0
+
     funcatIdList.forEach((funcatId, idx) => {
       if (!funcatId) return;
       if (!funcatStatements.has(funcatId)) {
