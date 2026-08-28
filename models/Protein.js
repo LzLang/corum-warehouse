@@ -1,5 +1,13 @@
 // models/Protein.js
 const { getDb } = require("../lib/db");
+const { parseFilter } = require("../lib/queryParser");
+const { compileSearchArg, fieldsToSearchArg, combineSearchArgs } = require("../lib/searchArgCompiler");
+const { buildPagination, buildSort } = require("../lib/queryHelpers");
+
+// Constants for filterable and sortable fields, and the default sort field
+const FILTERABLE_FIELDS = ["uniprot_id", "entrez_id", "gene_name", "protein_name", "organism"];
+const SORTABLE_FIELDS = ["uniprot_id", "gene_name", "protein_name"];
+const DEFAULT_SORT_FIELD = "gene_name";
 
 class Protein {
   // Retrieves a protein by its UniProt ID from the database, including its associated complexes
@@ -25,6 +33,51 @@ class Protein {
 
     // Return the protein details along with its associated complexes
     return { ...protein, complexes };
+  }
+
+
+
+  // Searches for proteins in the database with pagination and sorting support
+  // searchArg: the search argument structure (object) to filter the results
+  // simpleParams: an object containing simple field-value pairs to include in the search
+  // filter: a filter expression string (e.g., "organism=Human")
+  // page: the page number for pagination (default: 1)
+  // limit: the number of results per page (default: 10)
+  // sortBy: the field to sort by (default: "gene_name")
+  // sortOrder: the sort order (default: "ASC")
+  // Returns an object containing the search results, pagination info, and sorting info
+  static search({ searchArg, simpleParams, filter, page, limit, sortBy, sortOrder } = {}) {
+    const db = getDb();
+
+    // Prepare an array to hold SQL fragments and parameters for the WHERE clause
+    const fragments = [];
+    // Convert simple field-value pairs into a search argument structure
+    const implicitArg = fieldsToSearchArg(simpleParams, FILTERABLE_FIELDS);
+    // Combine the implicit search argument with the provided search argument, if any
+    const combinedArg = combineSearchArgs(searchArg, implicitArg);
+    // If a combined search argument is available, compile it into SQL and parameters
+    if (combinedArg) fragments.push(compileSearchArg(combinedArg, FILTERABLE_FIELDS));
+    // If a filter expression is provided, parse it into SQL and parameters
+    if (filter) fragments.push(parseFilter(filter, FILTERABLE_FIELDS));
+
+    // Build the WHERE clause and parameters for the SQL query based on the compiled search argument and filter expression
+    const whereSql = fragments.map((f) => `(${f.sql})`).join(" AND ");
+    const whereParams = fragments.flatMap((f) => f.params);
+    const whereClause = whereSql ? `WHERE ${whereSql}` : "";
+
+    // Query the database to get the total count of proteins matching the filter criteria
+    const total = db.prepare(`SELECT COUNT(*) AS c FROM protein ${whereClause}`).get(...whereParams).c;
+    // Build the sort SQL and parameters based on the provided sortBy and sortOrder
+    const { orderSql, sortInfo } = buildSort({ sortBy, sortOrder }, SORTABLE_FIELDS, DEFAULT_SORT_FIELD);
+    // Build the pagination SQL and parameters based on the provided page and limit
+    const { limitSql, limitParams, pageInfo } = buildPagination({ page, limit });
+    // Query the database to get the proteins matching the filter criteria, sorted and paginated
+    const rows = db
+      .prepare(`SELECT * FROM protein ${whereClause} ${orderSql} ${limitSql}`)
+      .all(...whereParams, ...limitParams);
+
+    // Return the retrieved proteins along with pagination and sorting information
+    return { data: rows, pagination: { ...pageInfo, total }, sort: sortInfo };
   }
 }
 
