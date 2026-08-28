@@ -161,22 +161,35 @@ function main() {
   }
 
   // Count exact matches with global synonym resolution and regressions
-  let exactWithSyn = 0, regressions = 0;
+  let exactWithSyn = 0, resolvedBySyn = 0, stillPartial = 0, regressions = 0;
+  exactMatch = 0; // Reset exactMatch for comparison with synonym resolution
   // For each group in the formatted CORUM data, check if it matches the database after resolving synonyms
   for (const [id, group] of groups) {
     const entry = byIdWithSyn.get(id);
     if (!entry) continue;
     // Calculate the Jaccard similarity between the original gene set and the database gene set
     const simRaw = jaccard(group.genes, entry.genes);
+    if (simRaw === 1) exactMatch++;
     // Translate the gene names in the group using the synonymToCurrentName map
-    const translated = new Set([...group.genes].map((g) => entry.localSynonyms.get(g) || g));
+    const translated = new Set(
+      [...group.genes].map((g) => (entry.genes.has(g) ? g :entry.localSynonyms.get(g) || g))
+    );
     // Calculate the Jaccard similarity between the translated gene set and the database gene set
     const simT = jaccard(translated, entry.genes);
     // Count exact matches with global synonym resolution and regressions
-    if (simT === 1) exactWithSyn++;
+    if (simT === 1) {
+      exactWithSyn++;
+      if (simRaw !== 1) resolvedBySyn++;
+    } else stillPartial++;
     if (simRaw === 1 && simT !== 1) regressions++;
   }
-  console.log(`Exact matches with global synonym resolution: ${exactWithSyn}, Regressions: ${regressions}`);
+
+  console.log("\n--- Final Results: without vs. with synonym resolution ---");
+  console.log(`Exact WITHOUT synonym resolution: ${exactMatch}`);
+  console.log(`Exact WITH synonym resolution:  ${exactWithSyn}`);
+  console.log(`  of which newly resolved by gene_syn: ${resolvedBySyn}`);
+  console.log(`Still different (no evidence): ${stillPartial}`);
+  console.log(`Regressions: ${regressions}`);
 
   db.close();
 }
