@@ -1,6 +1,8 @@
 // server.js
 const express = require("express");
 const complexesRouter = require("./routes/complexes");
+const { QueryParseError } = require("./lib/queryParser");
+const { SearchArgError } = require("./lib/searchArgCompiler");
 
 // Create an Express application
 const app = express();
@@ -12,6 +14,16 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 // Use the complexes router for handling requests to /api/complexes
 app.use("/api/complexes", complexesRouter);
+
+// Error handling middleware to catch and respond to errors
+app.use((err, req, res, next) => {
+  // Handle specific error types and respond with appropriate status codes and messages
+  if (err instanceof QueryParseError || err instanceof SearchArgError) {
+    return res.status(400).json({ error: "Invalid search query", detail: err.message });
+  }
+  console.error(err);
+  res.status(500).json({ error: "Internal Server Error" });
+});
 
 // Define a simple route for the root API endpoint
 app.get("/api", (req, res) => {
