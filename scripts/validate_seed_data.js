@@ -141,32 +141,37 @@ function main() {
   console.log(`Not found: ${notFound}`);
 
   // --- Matching with global synonym resolution ---
-  const synonymToCurrentName = new Map();
+  const byIdWithSyn = new Map(); // complex_id -> { genes, localSynonyms }
   // Build a map of synonyms to current gene names from the database
   for (const row of ourComplexes) {
-    if (!row.gene_syn_pairs) continue;
+    const genes = new Set((row.genes || "").split(",").filter(Boolean));
+    const localSynonyms = new Map();
+    if (row.gene_syn_pairs) {
     // Each row contains gene_syn_pairs in the format "currentName:syn1 syn2,syn3 syn4,..."
-    for (const pair of row.gene_syn_pairs.split(",")) {
-      const idx = pair.indexOf(":");
-      const currentName = pair.slice(0, idx);
-      const synField = pair.slice(idx + 1);
-      if (!synField) continue;
-      synField.split(" ").filter(Boolean).forEach((syn) => synonymToCurrentName.set(syn, currentName));
+      for (const pair of row.gene_syn_pairs.split(",")) {
+        const idx = pair.indexOf(":");
+        const currentName = pair.slice(0, idx);
+        const synField = pair.slice(idx + 1);
+        if (!synField) continue;
+        // Split the synField by spaces, filter out empty strings, and map each synonym to the current gene name
+        synField.split(" ").filter(Boolean).forEach((syn) => localSynonyms.set(syn, currentName));
+      }
     }
+    byIdWithSyn.set(String(row.complex_id), { genes, localSynonyms });
   }
 
   // Count exact matches with global synonym resolution and regressions
   let exactWithSyn = 0, regressions = 0;
   // For each group in the formatted CORUM data, check if it matches the database after resolving synonyms
   for (const [id, group] of groups) {
-    const direct = byId.get(id);
-    if (!direct) continue;
+    const entry = byIdWithSyn.get(id);
+    if (!entry) continue;
     // Calculate the Jaccard similarity between the original gene set and the database gene set
-    const simRaw = jaccard(group.genes, direct);
+    const simRaw = jaccard(group.genes, entry.genes);
     // Translate the gene names in the group using the synonymToCurrentName map
-    const translated = new Set([...group.genes].map((g) => synonymToCurrentName.get(g) || g));
+    const translated = new Set([...group.genes].map((g) => entry.localSynonyms.get(g) || g));
     // Calculate the Jaccard similarity between the translated gene set and the database gene set
-    const simT = jaccard(translated, direct);
+    const simT = jaccard(translated, entry.genes);
     // Count exact matches with global synonym resolution and regressions
     if (simT === 1) exactWithSyn++;
     if (simRaw === 1 && simT !== 1) regressions++;
