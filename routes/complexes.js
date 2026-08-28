@@ -59,10 +59,18 @@ router.get("/:id", (req, res, next) => {
     const complex = Complex.getById(id);
     // If the complex is not found, return a 404 Not Found error
     if (!complex) {
+      // Check the Accept header to determine the response format (HTML or JSON)
+      if (req.accepts(["json", "html"]) === "html") {
+        return res.status(404).send(`<p>Not found. <a href="/api/complexes">Back</a></p>`);
+      }
       return res.status(404).json({ error: `Complex with ID ${id} not found` });
     }
-    // Return the complex details as a JSON response
-    res.json(complex);
+    // Check the Accept header to determine the response format (HTML or JSON)
+    if (req.accepts(["json", "html"]) === "html") {
+      res.render("complex_detail", { complex });
+    } else {
+      res.json(complex);
+    }
   } catch (err) {
     next(err);
   }

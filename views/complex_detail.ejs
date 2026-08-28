@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title><%= complex.complex_name %> — CORUM</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; max-width: 700px; }
+    dt { font-weight: bold; margin-top: 0.6rem; }
+  </style>
+</head>
+<body>
+  <p><a href="/api/complexes">&larr; back</a></p>
+  <h1><%= complex.complex_name %></h1>
+  <dl>
+    <dt>Complex ID</dt><dd><%= complex.complex_id %></dd>
+    <dt>Organism</dt><dd><%= complex.organism %></dd>
+  </dl>
+  <h2>Subunits (<%= complex.subunits.length %>)</h2>
+  <ul>
+    <% for (const s of complex.subunits) { %>
+      <li><%= s.gene_name || s.uniprot_id %></li>
+    <% } %>
+  </ul>
+</body>
+</html>
