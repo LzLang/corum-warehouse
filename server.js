@@ -1,6 +1,7 @@
 // server.js
 const express = require("express");
 const complexesRouter = require("./routes/complexes");
+const proteinsRouter = require("./routes/proteins");
 const { QueryParseError } = require("./lib/queryParser");
 const { SearchArgError } = require("./lib/searchArgCompiler");
 
@@ -14,6 +15,8 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 // Use the complexes router for handling requests to /api/complexes
 app.use("/api/complexes", complexesRouter);
+// Use the proteins router for handling requests to /api/proteins
+app.use("/api/proteins", proteinsRouter);
 
 // Error handling middleware to catch and respond to errors
 app.use((err, req, res, next) => {
