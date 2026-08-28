@@ -1,5 +1,6 @@
 // server.js
 const express = require("express");
+const complexesRouter = require("./routes/complexes");
 
 // Create an Express application
 const app = express();
@@ -9,6 +10,8 @@ const PORT = process.env.PORT || 3000;
 // Middleware to parse JSON and URL-encoded request bodies
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+// Use the complexes router for handling requests to /api/complexes
+app.use("/api/complexes", complexesRouter);
 
 // Define a simple route for the root API endpoint
 app.get("/api", (req, res) => {
