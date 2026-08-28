@@ -67,7 +67,8 @@ function main() {
   // Query the database to get all human complexes and their associated gene names
   const ourComplexes = db.prepare(
     `SELECT c.complex_id, c.complex_name,
-      GROUP_CONCAT(p.gene_name) AS genes
+      GROUP_CONCAT(p.gene_name) AS genes,
+      GROUP_CONCAT(p.gene_name || ':' || COALESCE(p.gene_syn, '')) AS gene_syn_pairs
     FROM complex c
     LEFT JOIN complex_subunit cs ON cs.complex_id = c.complex_id
     LEFT JOIN protein p ON p.uniprot_id = cs.uniprot_id
@@ -138,6 +139,39 @@ function main() {
   console.log(`Partial matches: ${partialMatch}`);
   console.log(`Renumbered: ${renumbered}`);
   console.log(`Not found: ${notFound}`);
+
+  // --- Matching with global synonym resolution ---
+  const synonymToCurrentName = new Map();
+  // Build a map of synonyms to current gene names from the database
+  for (const row of ourComplexes) {
+    if (!row.gene_syn_pairs) continue;
+    // Each row contains gene_syn_pairs in the format "currentName:syn1 syn2,syn3 syn4,..."
+    for (const pair of row.gene_syn_pairs.split(",")) {
+      const idx = pair.indexOf(":");
+      const currentName = pair.slice(0, idx);
+      const synField = pair.slice(idx + 1);
+      if (!synField) continue;
+      synField.split(" ").filter(Boolean).forEach((syn) => synonymToCurrentName.set(syn, currentName));
+    }
+  }
+
+  // Count exact matches with global synonym resolution and regressions
+  let exactWithSyn = 0, regressions = 0;
+  // For each group in the formatted CORUM data, check if it matches the database after resolving synonyms
+  for (const [id, group] of groups) {
+    const direct = byId.get(id);
+    if (!direct) continue;
+    // Calculate the Jaccard similarity between the original gene set and the database gene set
+    const simRaw = jaccard(group.genes, direct);
+    // Translate the gene names in the group using the synonymToCurrentName map
+    const translated = new Set([...group.genes].map((g) => synonymToCurrentName.get(g) || g));
+    // Calculate the Jaccard similarity between the translated gene set and the database gene set
+    const simT = jaccard(translated, direct);
+    // Count exact matches with global synonym resolution and regressions
+    if (simT === 1) exactWithSyn++;
+    if (simRaw === 1 && simT !== 1) regressions++;
+  }
+  console.log(`Exact matches with global synonym resolution: ${exactWithSyn}, Regressions: ${regressions}`);
 
   db.close();
 }
