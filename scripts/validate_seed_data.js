@@ -104,7 +104,8 @@ function main() {
     if (!id || !geneId) continue;
     // Create a new group for the id if it doesn't exist, and add the geneId to the group's genes set
     if (!groups.has(id)) groups.set(id, { name: complexName, genes: new Set() });
-    groups.get(id).genes.add(geneId);
+    // Add the geneId to the group's genes set, trimming whitespace
+    groups.get(id).genes.add(geneId.trim());
   }
 
   // --- Matching: direct ID + name-fallback for unnumbered complexes ---
