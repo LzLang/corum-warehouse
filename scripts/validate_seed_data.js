@@ -5,12 +5,34 @@
 // To run: node scripts/validate_seed_data.js
 // Prerequisite: corum.db must already exist (node import.js).
 
+
+// ------------------------------------------------------------
+// Setup
+// ------------------------------------------------------------
 const fs = require("fs");
 const path = require("path");
+const Database = require("better-sqlite3");
 
+// Path to the formatted CORUM data file (corum_hs_data_formatted.txt)
 const FORMATTED_FILE = path.join(__dirname, "..", "material", "corum_hs_data_formatted.txt");
+// Path to the SQLite database file (corum.db)
+const DB_FILE = path.join(__dirname, "..", "corum.db");
 
 
+// ------------------------------------------------------------
+// Utility functions
+// ------------------------------------------------------------
+
+// Normalize a complex name by converting it to lowercase, trimming whitespace,
+// removing the word "complex" at the end, and replacing multiple spaces with a single space
+function normalizeName(name) {
+    return name.toLowerCase().trim().replace(/\s+complex$/, "").replace(/\s+/g, " ");
+  }
+
+
+// ------------------------------------------------------------
+// Main
+// ------------------------------------------------------------
 function main() {
   // Check if the formatted CORUM data file exists
   if (!fs.existsSync(FORMATTED_FILE)) {
@@ -20,7 +42,48 @@ function main() {
     );
     process.exit(1);
   }
-  
+
+  // Check if the SQLite database file exists
+  if (!fs.existsSync(DB_FILE)) {
+    console.error(
+      `Error: ${DB_FILE} not found.\n` +
+      'Please check that the file exists and is in the correct location.\n' +
+      `Please run 'node import.js' first.`
+    );
+    process.exit(1);
+  }
+
+  // Open the SQLite database in read-only mode
+  const db = new Database(DB_FILE, { readonly: true, fileMustExist: true });
+
+  // --- Index the database by complex_id ---
+  // Query the database to get all human complexes and their associated gene names
+  const ourComplexes = db.prepare(
+    `SELECT c.complex_id, c.complex_name,
+      GROUP_CONCAT(p.gene_name) AS genes
+    FROM complex c
+    LEFT JOIN complex_subunit cs ON cs.complex_id = c.complex_id
+    LEFT JOIN protein p ON p.uniprot_id = cs.uniprot_id
+    WHERE c.organism = 'Human'
+    GROUP BY c.complex_id`
+  ).all();
+
+  const byId = new Map(); // complex_id (String) -> Set<gene_name>
+  const byName = new Map(); // normalisierter Name -> [{complex_id, genes}]
+
+  for (const row of ourComplexes) {
+    const genes = new Set((row.genes || "").split(",").filter(Boolean));
+    byId.set(String(row.complex_id), genes);
+
+    const key = normalizeName(row.complex_name);
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push({ complex_id: row.complex_id, genes });
+  }
+
+  console.log(`Human complexes (by ID): ${byId.size}`);
+  console.log(`Human complexes (by Name): ${byName.size}`);
+
+  // --- Read Formatted CORUM Data and group by id ---
   // Read the formatted CORUM data file and split it into lines
   const raw = fs.readFileSync(FORMATTED_FILE, "utf-8");
   const lines = raw.split("\n").filter((l) => l.trim().length > 0);
