@@ -12,6 +12,11 @@
 </head>
 <body>
   <h1>Protein complexes</h1>
+  <form action="/api/proteins" method="get">
+    <label>Organism: <input type="text" name="organism" value="<%= query.organism || '' %>" /></label>
+    <label>Gene name: <input type="text" name="gene_name" value="<%= query.gene_name || '' %>" /></label>
+    <button type="submit">Suchen</button>
+  </form>
   <p>Page <%= pagination.page %> of <%= pagination.totalPages %>, <%= pagination.total %> results.</p>
   <table>
     <tr><th>ID</th><th>Name</th><th>Organism</th></tr>
