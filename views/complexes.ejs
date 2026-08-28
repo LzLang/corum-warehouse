@@ -15,7 +15,7 @@
   <form action="/api/complexes" method="get">
     <label>Organism: <input type="text" name="organism" value="<%= query.organism || '' %>" /></label>
     <label>Cell line: <input type="text" name="cell_line" value="<%= query.cell_line || '' %>" /></label>
-    <button type="submit">Suchen</button>
+    <button type="submit">Search</button>
   </form>
   <p>Page <%= pagination.page %> of <%= pagination.totalPages %>, <%= pagination.total %> results.</p>
   <table>
