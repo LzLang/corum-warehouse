@@ -26,8 +26,15 @@ const DB_FILE = path.join(__dirname, "..", "corum.db");
 // Normalize a complex name by converting it to lowercase, trimming whitespace,
 // removing the word "complex" at the end, and replacing multiple spaces with a single space
 function normalizeName(name) {
-    return name.toLowerCase().trim().replace(/\s+complex$/, "").replace(/\s+/g, " ");
-  }
+  return name.toLowerCase().trim().replace(/\s+complex$/, "").replace(/\s+/g, " ");
+}
+
+// Calculate the Jaccard similarity between two sets
+function jaccard(setA, setB) {
+  const intersection = [...setA].filter((x) => setB.has(x)).length;
+  const union = new Set([...setA, ...setB]).size;
+  return union === 0 ? 0 : intersection / union;
+}
 
 
 // ------------------------------------------------------------
@@ -100,7 +107,38 @@ function main() {
     groups.get(id).genes.add(geneId);
   }
 
+  // --- Matching: direct ID + name-fallback for unnumbered complexes ---
+  let exactMatch = 0;
+  let partialMatch = 0;
+  let renumbered = 0;
+  let notFound = 0;
+
+  for (const [id, group] of groups) {
+    const direct = byId.get(id);
+
+    if (direct) {
+      jaccard(group.genes, direct) === 1 ? exactMatch++ : partialMatch++;
+      continue;
+    }
+
+    // Invalid ID -> search for renumbered version by name and gene set
+    const key = normalizeName(group.name);
+    const candidates = byName.get(key) || [];
+    const best = candidates.reduce(
+      (a, b) => (jaccard(group.genes, a?.genes ?? new Set()) >= jaccard(group.genes, b.genes) ? a : b),
+      null
+    );
+    const similarity = best ? jaccard(group.genes, best.genes) : 0;
+    similarity > 0.5 ? renumbered++ : notFound++;
+  }
+
   console.log(`Complexes in corum_hs_data_formatted.txt: ${groups.size}`);
+  console.log(`Exact matches: ${exactMatch}`);
+  console.log(`Partial matches: ${partialMatch}`);
+  console.log(`Renumbered: ${renumbered}`);
+  console.log(`Not found: ${notFound}`);
+
+  db.close();
 }
 
 main();
