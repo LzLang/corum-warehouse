@@ -2,6 +2,7 @@
 const { getDb } = require("../lib/db");
 const { buildPagination, buildSort } = require("../lib/queryHelpers");
 const { parseFilter } = require("../lib/queryParser");
+const { compileSearchArg } = require("../lib/searchArgCompiler");
 
 // Constants for sortable fields and default sort field
 const SORTABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line"];
@@ -58,13 +59,19 @@ class Complex {
   // sortBy: the field to sort by (default: "complex_id")
   // sortOrder: the sort order (default: "ASC")
   // Returns an object containing the search results, pagination info, and sorting info
-  static search({ filter, page, limit, sortBy, sortOrder } = {}) {
+  static search({ searchArg, filter, page, limit, sortBy, sortOrder } = {}) {
     const db = getDb();
 
-    // Parse the filter expression into SQL and parameters using the parseFilter function
-    const { sql: whereSql, params: whereParams } = filter
-      ? parseFilter(filter, FILTERABLE_FIELDS)
-      : { sql: "", params: [] };
+    // Compile the search argument and filter expression into SQL and parameters for the prepared statement
+    const fragments = [];
+    // If a search argument is provided, compile it into SQL and parameters
+    if (searchArg) fragments.push(compileSearchArg(searchArg, FILTERABLE_FIELDS));
+    // If a filter expression is provided, parse it into SQL and parameters
+    if (filter) fragments.push(parseFilter(filter, FILTERABLE_FIELDS));
+
+    // Build the WHERE clause and parameters for the SQL query based on the compiled search argument and filter expression
+    const whereSql = fragments.map((f) => `(${f.sql})`).join(" AND ");
+    const whereParams = fragments.flatMap((f) => f.params);
     const whereClause = whereSql ? `WHERE ${whereSql}` : "";
 
     // Query the database to get the total count of complexes matching the filter criteria
