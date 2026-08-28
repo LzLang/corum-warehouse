@@ -176,8 +176,15 @@ function main() {
     );
     // Calculate the Jaccard similarity between the translated gene set and the database gene set
     const simT = jaccard(translated, entry.genes);
+    let simFinal = simT;
+    // If the similarity with synonyms is not 1, calculate the Jaccard similarity using lowercase gene names
+    if (simT !== 1) {
+      const lowerTranslated = new Set([...translated].map((g) => g.toLowerCase()));
+      const lowerOurs = new Set([...entry.genes].map((g) => g.toLowerCase()));
+      simFinal = jaccard(lowerTranslated, lowerOurs);
+    }
     // Count exact matches with global synonym resolution and regressions
-    if (simT === 1) {
+    if (simFinal === 1) {
       exactWithSyn++;
       if (simRaw !== 1) resolvedBySyn++;
     } else stillPartial++;
