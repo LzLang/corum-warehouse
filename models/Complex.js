@@ -2,7 +2,7 @@
 const { getDb } = require("../lib/db");
 const { buildPagination, buildSort } = require("../lib/queryHelpers");
 const { parseFilter } = require("../lib/queryParser");
-const { compileSearchArg } = require("../lib/searchArgCompiler");
+const { compileSearchArg, fieldsToSearchArg, combineSearchArgs } = require("../lib/searchArgCompiler");
 
 // Constants for sortable fields and default sort field
 const SORTABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line"];
@@ -53,19 +53,25 @@ class Complex {
   }
 
   // Searches for complexes in the database with pagination and sorting support
+  // searchArg: the search argument structure (object) to filter the results
+  // simpleParams: an object containing simple field-value pairs to include in the search
   // filter: a filter expression string (e.g., "organism=Human")
   // page: the page number for pagination (default: 1)
   // limit: the number of results per page (default: 10)
   // sortBy: the field to sort by (default: "complex_id")
   // sortOrder: the sort order (default: "ASC")
   // Returns an object containing the search results, pagination info, and sorting info
-  static search({ searchArg, filter, page, limit, sortBy, sortOrder } = {}) {
+  static search({ searchArg, simpleParams, filter, page, limit, sortBy, sortOrder } = {}) {
     const db = getDb();
 
     // Compile the search argument and filter expression into SQL and parameters for the prepared statement
     const fragments = [];
-    // If a search argument is provided, compile it into SQL and parameters
-    if (searchArg) fragments.push(compileSearchArg(searchArg, FILTERABLE_FIELDS));
+    // Convert simple field-value pairs into a search argument structure
+    const implicitArg = fieldsToSearchArg(simpleParams, FILTERABLE_FIELDS);
+    // Combine the implicit search argument with the provided search argument, if any
+    const combinedArg = combineSearchArgs(searchArg, implicitArg);
+    // If a combined search argument is available, compile it into SQL and parameters
+    if (combinedArg) fragments.push(compileSearchArg(combinedArg, FILTERABLE_FIELDS));
     // If a filter expression is provided, parse it into SQL and parameters
     if (filter) fragments.push(parseFilter(filter, FILTERABLE_FIELDS));
 
