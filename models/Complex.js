@@ -1,6 +1,10 @@
 // models/Complex.js
 const { getDb } = require("../lib/db");
-const { buildPagination } = require("../lib/queryHelpers");
+const { buildPagination, buildSort } = require("../lib/queryHelpers");
+
+// Constants for sortable fields and default sort field
+const SORTABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line"];
+const DEFAULT_SORT_FIELD = "complex_id";
 
 class Complex {
   // Retrieves a complex by its ID from the database, including its subunits, GO terms, and FunCat terms
@@ -44,19 +48,21 @@ class Complex {
     return { ...complex, subunits, goTerms, funcatTerms };
   }
 
-  // Searches for complexes in the database with pagination support
-  static search({ page, limit } = {}) {
+  // Searches for complexes in the database with pagination and sorting support
+  static search({ page, limit, sortBy, sortOrder } = {}) {
     const db = getDb();
 
     // Get the total count of complexes in the database
     const total = db.prepare("SELECT COUNT(*) AS c FROM complex").get().c;
+    // Build the sort SQL and parameters based on the provided sortBy and sortOrder
+    const { orderSql, sortInfo } = buildSort({ sortBy, sortOrder }, SORTABLE_FIELDS, DEFAULT_SORT_FIELD);
     // Build the pagination SQL and parameters based on the provided page and limit
     const { limitSql, limitParams, pageInfo } = buildPagination({ page, limit });
-    // Query the database to get the complexes with pagination applied
-    const rows = db.prepare(`SELECT * FROM complex ${limitSql}`).all(...limitParams);
+    // Query the database to get the complexes with pagination and sorting applied
+    const rows = db.prepare(`SELECT * FROM complex ${orderSql} ${limitSql}`).all(...limitParams);
 
-    // Return the complexes along with pagination information
-    return { data: rows, pagination: { ...pageInfo, total } };
+    // Return the complexes along with pagination and sorting information
+    return { data: rows, pagination: { ...pageInfo, total }, sort: sortInfo };
   }
 }
 
