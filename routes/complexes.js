@@ -29,9 +29,17 @@ router.get("/", (req, res, next) => {
         return res.status(400).json({ error: "search_arg in the query is not valid JSON" });
       }
     }
-
+    // Perform the search for complexes using the provided parameters
     const result = Complex.search({ searchArg, simpleParams, filter, page, limit, sortBy, sortOrder });
-    res.json(result);
+    // Check the Accept header to determine the response format (HTML or JSON)
+    if (req.accepts(["json", "html"]) === "html") {
+      res.render("complexes", {
+        complexes: result.data,
+        pagination: { ...result.pagination, totalPages: Math.ceil(result.pagination.total / result.pagination.limit) },
+      });
+    } else {
+      res.json(result);
+    }
   } catch (err) {
     next(err);
   }

@@ -1,5 +1,6 @@
 // server.js
 const express = require("express");
+const path = require("path");
 const complexesRouter = require("./routes/complexes");
 const proteinsRouter = require("./routes/proteins");
 const { QueryParseError } = require("./lib/queryParser");
@@ -9,6 +10,10 @@ const { SearchArgError } = require("./lib/searchArgCompiler");
 const app = express();
 // Define the port to listen on, defaulting to 3000 if not specified in the environment variables
 const PORT = process.env.PORT || 3000;
+
+// Set up the view engine and views directory for rendering templates
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
 
 // Middleware to parse JSON and URL-encoded request bodies
 app.use(express.json());

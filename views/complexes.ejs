@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>CORUM Complexes</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+    th { background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>Protein complexes</h1>
+  <p>Page <%= pagination.page %> of <%= pagination.totalPages %>, <%= pagination.total %> results.</p>
+  <table>
+    <tr><th>ID</th><th>Name</th><th>Organism</th></tr>
+    <% for (const c of complexes) { %>
+      <tr>
+        <td><%= c.complex_id %></td>
+        <td><a href="/api/complexes/<%= c.complex_id %>"><%= c.complex_name %></a></td>
+        <td><%= c.organism %></td>
+      </tr>
+    <% } %>
+  </table>
+</body>
+</html>
