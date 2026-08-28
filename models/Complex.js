@@ -1,5 +1,6 @@
 // models/Complex.js
 const { getDb } = require("../lib/db");
+const { buildPagination } = require("../lib/queryHelpers");
 
 class Complex {
   // Retrieves a complex by its ID from the database, including its subunits, GO terms, and FunCat terms
@@ -43,11 +44,19 @@ class Complex {
     return { ...complex, subunits, goTerms, funcatTerms };
   }
 
-  // Retrieves all complexes from the database
-  static search() {
+  // Searches for complexes in the database with pagination support
+  static search({ page, limit } = {}) {
     const db = getDb();
-    const rows = db.prepare("SELECT * FROM complex").all();
-    return { data: rows };
+
+    // Get the total count of complexes in the database
+    const total = db.prepare("SELECT COUNT(*) AS c FROM complex").get().c;
+    // Build the pagination SQL and parameters based on the provided page and limit
+    const { limitSql, limitParams, pageInfo } = buildPagination({ page, limit });
+    // Query the database to get the complexes with pagination applied
+    const rows = db.prepare(`SELECT * FROM complex ${limitSql}`).all(...limitParams);
+
+    // Return the complexes along with pagination information
+    return { data: rows, pagination: { ...pageInfo, total } };
   }
 }
 
