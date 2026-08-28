@@ -31,7 +31,15 @@ router.get("/", (req, res, next) => {
     }
 
     const result = Protein.search({ searchArg, simpleParams, filter, page, limit, sortBy, sortOrder });
-    res.json(result);
+    // Check the Accept header to determine the response format (HTML or JSON)
+    if (req.accepts(["json", "html"]) === "html") {
+      res.render("proteins", {
+        proteins: result.data,
+        pagination: { ...result.pagination, totalPages: Math.ceil(result.pagination.total / result.pagination.limit) },
+      });
+    } else {
+      res.json(result);
+    }
   } catch (err) {
     next(err);
   }
@@ -46,10 +54,18 @@ router.get("/:uniprotId", (req, res, next) => {
     const protein = Protein.getById(req.params.uniprotId);
     // Validate that the protein exists; if not, return a 400 Bad Request error
     if (!protein) {
+      // Check the Accept header to determine the response format (HTML or JSON)
+      if (req.accepts(["json", "html"]) === "html") {
+        return res.status(404).send(`<p>Not found. <a href="/api/proteins">Back</a></p>`);
+      }
       return res.status(400).json({ error: "Protein with UniProt ID ${req.params.uniprotId} not found" });
     }
-    // Return the protein details as a JSON response
-    res.json(protein);
+    // Check the Accept header to determine the response format (HTML or JSON)
+    if (req.accepts(["json", "html"]) === "html") {
+      res.render("protein_detail", { protein });
+    } else {
+      res.json(protein);
+    }
   } catch (err) {
     next(err);
   }

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title><%= protein.protein_name %> — CORUM</title>
+  <style>
+    body { font-family: sans-serif; margin: 2rem; max-width: 700px; }
+    dt { font-weight: bold; margin-top: 0.6rem; }
+  </style>
+</head>
+<body>
+  <p><a href="/api/proteins">&larr; back</a></p>
+  <h1><%= protein.protein_name %></h1>
+  <dl>
+    <dt>Protein ID</dt><dd><%= protein.uniprot_id %></dd>
+    <dt>Organism</dt><dd><%= protein.organism %></dd>
+  </dl>
+  <h2>Complexes (<%= protein.complexes.length %>)</h2>
+  <ul>
+    <% for (const c of protein.complexes) { %>
+      <li><%= c.complex_name %></li>
+    <% } %>
+  </ul>
+</body>
+</html>
