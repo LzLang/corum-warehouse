@@ -36,6 +36,7 @@ router.get("/", (req, res, next) => {
       res.render("complexes", {
         complexes: result.data,
         pagination: { ...result.pagination, totalPages: Math.ceil(result.pagination.total / result.pagination.limit) },
+        query: simpleParams,
       });
     } else {
       res.json(result);
