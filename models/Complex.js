@@ -66,7 +66,7 @@ class Complex {
   static search({ searchArg, simpleParams, filter, page, limit, sortBy, sortOrder } = {}) {
     const db = getDb();
 
-    // Compile the search argument and filter expression into SQL and parameters for the prepared statement
+    // Prepare an array to hold SQL fragments and parameters for the WHERE clause
     const fragments = [];
     // Convert simple field-value pairs into a search argument structure
     const implicitArg = fieldsToSearchArg(simpleParams, FILTERABLE_FIELDS);
