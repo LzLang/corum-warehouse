@@ -154,7 +154,7 @@ function main() {
         const synField = pair.slice(idx + 1);
         if (!synField) continue;
         // Split the synField by spaces, filter out empty strings, and map each synonym to the current gene name
-        synField.split(" ").filter(Boolean).forEach((syn) => localSynonyms.set(syn, currentName));
+        synField.split(/[;\s]+/).filter(Boolean).forEach((syn) => localSynonyms.set(syn, currentName));
       }
     }
     byIdWithSyn.set(String(row.complex_id), { genes, localSynonyms });
