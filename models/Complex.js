@@ -12,6 +12,8 @@ const FILTERABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line"
 
 class Complex {
   // Retrieves a complex by its ID from the database, including its subunits, GO terms, and FunCat terms
+  // id: the ID of the complex to retrieve
+  // Returns an object containing the complex details and its associated subunits, GO terms, and FunCat terms, or null if not found
   static getById(id) {
     const db = getDb();
 
