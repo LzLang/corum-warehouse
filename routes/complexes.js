@@ -5,8 +5,42 @@ const Complex = require("../models/Complex");
 // Create a router for handling complex-related routes
 const router = express.Router();
 
+// GET /api/complexes
+// Retrieves a list of complexes with optional filtering, pagination, and sorting
+// Query Parameters:
+// - filter: a filter expression string (e.g., "organism=Human")
+// - page: the page number for pagination (default is 1)
+// - limit: the number of results per page (default is 10)
+// - sortBy: the field to sort by (default is "complex_id")
+// - sortOrder: the order of sorting, either "asc" or "desc" (default is "asc")
+// - search_arg: a JSON string representing the search argument structure
+router.get("/", (req, res, next) => {
+  try {
+    // Extract query parameters and provide default values
+    const { filter, page, limit, sortBy, sortOrder, search_arg: searchArgQuery, ...simpleParams } = req.query;
+
+    // Parse the search_arg query parameter if provided, otherwise use the request body
+    let searchArg = req.body ? req.body.search_arg : undefined;
+    // If search_arg is not provided in the body, try to parse it from the query parameter
+    if (!searchArg && searchArgQuery) {
+      try {
+        searchArg = JSON.parse(searchArgQuery);
+      } catch {
+        return res.status(400).json({ error: "search_arg in the query is not valid JSON" });
+      }
+    }
+
+    const result = Complex.search({ searchArg, simpleParams, filter, page, limit, sortBy, sortOrder });
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/complexes/:id
 // Retrieves a complex by its ID, including its subunits, GO terms, and FunCat terms
+// Path Parameter:
+// - id: the ID of the complex to retrieve
 router.get("/:id", (req, res, next) => {
   try {
     const id = Number(req.params.id);
