@@ -38,9 +38,16 @@ class Complex {
          WHERE cf.complex_id = ? ORDER BY f.funcat_id`
       )
       .all(id);
-      
+
     // Return the complex details along with its subunits, GO terms, and FunCat terms
     return { ...complex, subunits, goTerms, funcatTerms };
+  }
+
+  // Retrieves all complexes from the database
+  static search() {
+    const db = getDb();
+    const rows = db.prepare("SELECT * FROM complex").all();
+    return { data: rows };
   }
 }
 
