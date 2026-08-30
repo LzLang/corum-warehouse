@@ -10,6 +10,13 @@ const el = {
   resultsMeta: document.getElementById("resultsMeta"),
   pagination: document.getElementById("pagination"),
 };
+// Select DOM elements for the detail overlay, backdrop, close button, and content area
+const el2 = {
+  overlay: document.getElementById("detailOverlay"),
+  overlayBackdrop: document.getElementById("overlayBackdrop"),
+  overlayClose: document.getElementById("overlayClose"),
+  detailContent: document.getElementById("detailContent"),
+};
 
 // Function to run a search for complexes based on the current state (quick search term, page, and limit)
 async function runSearch() {
@@ -21,6 +28,18 @@ async function runSearch() {
   });
   renderResults(result);
 }
+
+// Function to open the detail overlay for a specific complex by its ID
+async function openComplexDetail(id) {
+  el2.overlay.hidden = false;
+  const c = await API.getComplex(id);
+  el2.detailContent.innerHTML = `<h2>${c.complex_name}</h2><p>${c.subunits.length} Subunits</p>`;
+}
+// Add event listeners to close the overlay when the close button or backdrop is clicked
+el2.overlayClose.addEventListener("click", () => (el2.overlay.hidden = true));
+el2.overlayBackdrop.addEventListener("click", () => (el2.overlay.hidden = true));
+
+
 
 // Function to render pagination controls based on the current page and total pages
 // page: the current page number
@@ -42,8 +61,11 @@ function renderPagination({ page, totalPages }) {
 function renderResults({ data, pagination }) {
   el.resultsMeta.textContent = `${pagination.total} results`;
   el.resultsGrid.innerHTML = data
-    .map((c) => `<div class="card">${c.complex_name}</div>`)
+    .map((c) => `<div class="card" data-id="${c.complex_id}">${c.complex_name}</div>`)
     .join("");
+  el.resultsGrid.querySelectorAll("[data-id]").forEach((card) => {
+    card.addEventListener("click", () => openComplexDetail(card.dataset.id));
+  });
   renderPagination({ ...pagination, totalPages: Math.ceil(pagination.total / pagination.limit) });
 }
 
