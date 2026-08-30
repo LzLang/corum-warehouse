@@ -33,7 +33,13 @@ async function runSearch() {
 async function openComplexDetail(id) {
   el2.overlay.hidden = false;
   const c = await API.getComplex(id);
-  el2.detailContent.innerHTML = `<h2>${c.complex_name}</h2><p>${c.subunits.length} Subunits</p>`;
+  el2.detailContent.innerHTML = `
+    <h2>${c.complex_name}</h2>
+    <p>${c.subunits.length} Subunits</p>
+    <div id="diagramSlot"></div>
+  `;
+  // Render the complex diagram in the detail overlay using the subunits of the complex
+  document.getElementById("diagramSlot").innerHTML = renderComplexDiagram(c.subunits);
 }
 // Add event listeners to close the overlay when the close button or backdrop is clicked
 el2.overlayClose.addEventListener("click", () => (el2.overlay.hidden = true));

@@ -1,9 +1,18 @@
+/* public/css/style.css */
+/* Basic layout and typography */
 body { font-family: system-ui, sans-serif; margin: 0; background: #0a1116; color: #eef4f2; }
 .layout { max-width: 1000px; margin: 0 auto; padding: 24px; }
 .console { display: flex; gap: 10px; margin-bottom: 20px; }
 #quickSearch { flex: 1; padding: 10px; }
 .results__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+
+/* Overlay styles */
 .overlay { position: fixed; inset: 0; display: flex; justify-content: flex-end; }
 /* Without this rule, ‘display: flex’ takes precedence over [hidden] because
    class selectors have higher specificity than attribute selectors. */
 [hidden] { display: none !important; }
+
+/* Diagram styles */
+.diagram-edge { stroke: #35495484; }
+.diagram-hub { fill: #45e0c5; }
+.diagram-node__circle { fill: #1a262d; stroke: #2a8f7d; }
