@@ -23,5 +23,8 @@ const API = (() => {
     searchComplexes: (params) => request("/api/complexes", params),
     getComplex: (id) => request(`/api/complexes/${id}`),
     getProtein: (uniprotId) => request(`/api/proteins/${uniprotId}`),
+    subunitDistribution: () => request("/api/stats/subunit-distribution"),
+    topReusedProteins: (limit) => request("/api/stats/top-reused-proteins", { limit }),
+
   };
 })();

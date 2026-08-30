@@ -89,6 +89,19 @@ async function openProteinDetail(uniprotId) {
   });
 }
 
+// Function to render the subunit distribution and top reused proteins charts using Chart.js
+async function renderPlots() {
+  const [dist, top] = await Promise.all([API.subunitDistribution(), API.topReusedProteins(10)]);
+  new Chart(document.getElementById("sizeChart"), {
+    type: "bar",
+    data: { labels: dist.data.map((d) => d.subunit_count), datasets: [{ data: dist.data.map((d) => d.complex_count) }] },
+  });
+  new Chart(document.getElementById("reuseChart"), {
+    type: "bar",
+    data: { labels: top.data.map((d) => d.gene_name), datasets: [{ data: top.data.map((d) => d.complex_count) }] },
+  });
+}
+
 
 // Function to render pagination controls based on the current page and total pages
 // page: the current page number
@@ -138,3 +151,4 @@ el.sortOrder.addEventListener("change", () => {
 });
 
 runSearch();
+renderPlots();
