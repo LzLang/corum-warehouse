@@ -10,8 +10,13 @@
   <main class="layout">
     <section class="console">
       <input type="text" id="quickSearch" placeholder="Search complex names…" />
+      <button id="advancedToggle">Advanced filter</button>
+      <input type="text" id="advancedInput" hidden placeholder="organism=Human AND cell_line~HeLa" />
       <button id="searchBtn">Search</button>
     </section>
+
+    
+
     <section class="results">
       <div id="resultsMeta"></div>
       <div id="resultsGrid"></div>

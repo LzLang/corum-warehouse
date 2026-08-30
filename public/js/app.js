@@ -1,6 +1,10 @@
 // public/js/app.js
 // This script handles the client-side logic for searching and displaying protein complexes
-const state = { quickSearch: "", page: 1, limit: 12 };
+const state = { 
+    quickSearch: "",
+    page: 1,
+    limit: 12
+};
 
 // Select DOM elements for quick search input, search button, results grid, and results metadata
 const el = {
@@ -17,12 +21,28 @@ const el2 = {
   overlayClose: document.getElementById("overlayClose"),
   detailContent: document.getElementById("detailContent"),
 };
+const el3 = { 
+    advancedToggle: document.getElementById("advancedToggle"),
+    advancedInput: document.getElementById("advancedInput")
+};
+el3.advancedToggle.addEventListener("click", () => { el3.advancedInput.hidden = !el3.advancedInput.hidden; });
 
 // Function to run a search for complexes based on the current state (quick search term, page, and limit)
 async function runSearch() {
+  const quickFilter = state.quickSearch?.trim();
+  const advancedFilter = el3.advancedInput.value.trim();
+  const clauses = [];
+
+  if (quickFilter) {
+    clauses.push(`complex_name~'${quickFilter.replace(/'/g, "\\'")}'`);
+  }
+  if (advancedFilter) {
+    clauses.push(advancedFilter.replace(/'/g, "\\'"));
+  }
+
   const result = await API.searchComplexes({
     simpleParams: undefined,
-    filter: state.quickSearch ? `complex_name~'${state.quickSearch.replace(/'/g, "\\'")}'` : undefined,
+    filter: clauses.length ? clauses.join(" AND ") : undefined,
     page: state.page,
     limit: state.limit,
   });
@@ -48,6 +68,7 @@ async function openComplexDetail(id) {
 // Add event listeners to close the overlay when the close button or backdrop is clicked
 el2.overlayClose.addEventListener("click", () => (el2.overlay.hidden = true));
 el2.overlayBackdrop.addEventListener("click", () => (el2.overlay.hidden = true));
+
 
 // Function to open the detail overlay for a specific protein by its UniProt ID
 async function openProteinDetail(uniprotId) {
