@@ -1,9 +1,11 @@
 // public/js/app.js
 // This script handles the client-side logic for searching and displaying protein complexes
-const state = { 
-    quickSearch: "",
-    page: 1,
-    limit: 12
+const state = {
+  quickSearch: "",
+  page: 1,
+  limit: 12,
+  sortBy: "complex_name",
+  sortOrder: "asc",
 };
 
 // Select DOM elements for quick search input, search button, results grid, and results metadata
@@ -13,6 +15,8 @@ const el = {
   resultsGrid: document.getElementById("resultsGrid"),
   resultsMeta: document.getElementById("resultsMeta"),
   pagination: document.getElementById("pagination"),
+  sortBy: document.getElementById("sortBy"),
+  sortOrder: document.getElementById("sortOrder"),
 };
 // Select DOM elements for the detail overlay, backdrop, close button, and content area
 const el2 = {
@@ -45,6 +49,8 @@ async function runSearch() {
     filter: clauses.length ? clauses.join(" AND ") : undefined,
     page: state.page,
     limit: state.limit,
+    sortBy: state.sortBy,
+    sortOrder: state.sortOrder,
   });
   renderResults(result);
 }
@@ -115,6 +121,18 @@ function renderResults({ data, pagination }) {
 // Add an event listener to the search button to trigger a new search when clicked, resetting the page to 1
 el.searchBtn.addEventListener("click", () => {
   state.quickSearch = el.quickSearch.value;
+  state.page = 1;
+  runSearch();
+});
+
+el.sortBy.addEventListener("change", () => {
+  state.sortBy = el.sortBy.value;
+  state.page = 1;
+  runSearch();
+});
+
+el.sortOrder.addEventListener("change", () => {
+  state.sortOrder = el.sortOrder.value;
   state.page = 1;
   runSearch();
 });
