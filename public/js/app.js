@@ -40,11 +40,27 @@ async function openComplexDetail(id) {
   `;
   // Render the complex diagram in the detail overlay using the subunits of the complex
   document.getElementById("diagramSlot").innerHTML = renderComplexDiagram(c.subunits);
+  // Add click event listeners to each protein node in the diagram to open the protein detail overlay
+  document.querySelectorAll(".diagram-node").forEach((node) => {
+    node.addEventListener("click", () => openProteinDetail(node.dataset.uniprot));
+  });
 }
 // Add event listeners to close the overlay when the close button or backdrop is clicked
 el2.overlayClose.addEventListener("click", () => (el2.overlay.hidden = true));
 el2.overlayBackdrop.addEventListener("click", () => (el2.overlay.hidden = true));
 
+// Function to open the detail overlay for a specific protein by its UniProt ID
+async function openProteinDetail(uniprotId) {
+  const p = await API.getProtein(uniprotId);
+  el2.detailContent.innerHTML = `
+    <h2>${p.gene_name || p.uniprot_id}</h2>
+    <p>Occurs in ${p.complexes.length} complex(s)</p>
+    <ul>${p.complexes.map((c) => `<li data-complex="${c.complex_id}">${c.complex_name}</li>`).join("")}</ul>
+  `;
+  el2.detailContent.querySelectorAll("[data-complex]").forEach((li) => {
+    li.addEventListener("click", () => openComplexDetail(li.dataset.complex));
+  });
+}
 
 
 // Function to render pagination controls based on the current page and total pages

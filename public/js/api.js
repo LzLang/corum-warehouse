@@ -22,5 +22,6 @@ const API = (() => {
   return {
     searchComplexes: (params) => request("/api/complexes", params),
     getComplex: (id) => request(`/api/complexes/${id}`),
+    getProtein: (uniprotId) => request(`/api/proteins/${uniprotId}`),
   };
 })();
