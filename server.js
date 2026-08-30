@@ -10,6 +10,8 @@ const { SearchArgError } = require("./lib/searchArgCompiler");
 const app = express();
 // Define the port to listen on, defaulting to 3000 if not specified in the environment variables
 const PORT = process.env.PORT || 3000;
+// Import the stats router for handling statistics-related routes
+const statsRouter = require("./routes/stats");
 
 // Set up the view engine and views directory for rendering templates
 app.set("view engine", "ejs");
@@ -24,6 +26,8 @@ app.use(express.static(path.join(__dirname, "public")));
 app.use("/api/complexes", complexesRouter);
 // Use the proteins router for handling requests to /api/proteins
 app.use("/api/proteins", proteinsRouter);
+// Use the stats router for handling requests to /api/stats
+app.use("/api/stats", statsRouter);
 
 // Error handling middleware to catch and respond to errors
 app.use((err, req, res, next) => {
