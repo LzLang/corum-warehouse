@@ -48,6 +48,29 @@ check_contains() {
   fi
 }
 
+# Checks a route with a JSON body on GET (course convention: search_arg),
+# analogous to calls.sh from the lecture's reference repository.
+check_search_arg() {
+  local description="$1"
+  local url="$2"
+  local json_body="$3"
+  local expected_status="$4"
+  local accept_header="${5:-application/json}"
+
+  actual_status=$(curl -s -o /tmp/test_response.json -w "%{http_code}" \
+    -XGET --header "Content-Type: application/json" --header "Accept: $accept_header" \
+    --data "$json_body" "$url")
+
+  if [ "$actual_status" == "$expected_status" ]; then
+    echo "OK   [$actual_status] $description"
+    PASS=$((PASS + 1))
+  else
+    echo "FAIL [$actual_status, expected $expected_status] $description"
+    echo "     Response: $(cat /tmp/test_response.json)"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
 echo "Testing CORUM Warehouse API at $BASE_URL"
 echo "=========================================="
 
@@ -102,7 +125,7 @@ check_status "GET /api/proteins/DOES_NOT_EXIST returns 404" "$BASE_URL/api/prote
 check_status "GET /api/proteins with substring filter returns 200" \
   "$BASE_URL/api/proteins?filter=gene_name~NUP" "200"
 
-  # --- Content negotiation (Accept header controls JSON vs. server-rendered HTML) ---
+# --- Content negotiation (Accept header controls JSON vs. server-rendered HTML) ---
 check_status "GET /api/complexes/1 with Accept: text/html returns 200" \
   "$BASE_URL/api/complexes/1" "200" "text/html"
 check_contains "GET /api/complexes/1 with Accept: text/html returns real HTML" \
@@ -113,6 +136,22 @@ check_status "GET /api/proteins/P41182 with Accept: text/html returns 200" \
   "$BASE_URL/api/proteins/P41182" "200" "text/html"
 check_status "GET /api/complexes/999999 with Accept: text/html still returns 404" \
   "$BASE_URL/api/complexes/999999" "404" "text/html"
+
+# --- search_arg (course format, see SDAM_06_and_07_Data_Model_and_Server_Programming/calls.sh) ---
+check_search_arg "search_arg with AND/like returns 200" \
+  "$BASE_URL/api/complexes" \
+  '{"search_arg": {"descendants":[{"field":"organism","op":"=","val":"Human"},{"field":"cell_line","op":"like","val":"%HeLa%"}],"op":"AND"}}' \
+  "200"
+check_search_arg "search_arg with AND/like returns 200 as HTML" \
+  "$BASE_URL/api/complexes" \
+  '{"search_arg": {"descendants":[{"field":"organism","op":"=","val":"Human"},{"field":"cell_line","op":"like","val":"%HeLa%"}],"op":"AND"}}' \
+  "200" "text/html"
+check_search_arg "search_arg with invalid field returns 400" \
+  "$BASE_URL/api/complexes" \
+  '{"search_arg": {"field":"not_a_real_field","op":"=","val":"x"}}' \
+  "400"
+check_search_arg "GET without search_arg still returns 200 (as in the course example)" \
+  "$BASE_URL/api/complexes" '{}' "200"
 
 echo "=========================================="
 echo "Result: $PASS passed, $FAIL failed"
