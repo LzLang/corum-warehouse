@@ -54,6 +54,25 @@ router.post("/complexes/:id/delete", (req, res, next) => {
   }
 });
 
+// Subunit-Verknüpfung verwalten (complex_subunit n:m). Weder das Anlegen
+// eines Complex noch eines Protein erzeugt automatisch eine Verknüpfung -
+// dafür sind diese beiden Routen da, aufrufbar direkt aus dem
+// Edit-Formular des jeweiligen Complex.
+router.post("/complexes/:id/subunits", (req, res) => {
+  try {
+    Complex.addSubunit(Number(req.params.id), req.body.uniprot_id);
+    res.redirect(`/admin/complexes/${req.params.id}/edit`);
+  } catch (err) {
+    const complex = Complex.getById(Number(req.params.id));
+    res.status(400).render("admin_complex_form", { complex, error: err.message });
+  }
+});
+
+router.post("/complexes/:id/subunits/:uniprotId/delete", (req, res) => {
+  Complex.removeSubunit(Number(req.params.id), req.params.uniprotId);
+  res.redirect(`/admin/complexes/${req.params.id}/edit`);
+});
+
 // ============================================================
 // Same pattern as above, for Protein. uniprot_id is the primary key and
 // user-supplied (not auto-generated like complex_id) - editable on create,

@@ -16,7 +16,7 @@
 </head>
 <body>
   <p class="note">
-    Optional CRUD demo form - not linked from the main app (see README).<br />
+    Optional CRUD demo form - not linked from the main app (see README).
     <a href="/api/complexes">&larr; back to list</a>
   </p>
   <h1><%= complex && complex.complex_id ? 'Edit Complex #' + complex.complex_id : 'New Complex' %></h1>
@@ -55,9 +55,31 @@
   </form>
 
   <% if (complex && complex.complex_id) { %>
+    <hr style="margin: 2rem 0; border: none; border-top: 1px solid #ddd;" />
+    <h2 style="font-size: 1.1rem;">Subunits (<%= complex.subunits.length %>)</h2>
+    <ul style="padding-left: 1.2rem;">
+      <% complex.subunits.forEach(s => { %>
+        <li style="margin-bottom: 4px;">
+          <%= s.gene_name || s.uniprot_id %> (<%= s.uniprot_id %>)
+          <form method="post" action="/admin/complexes/<%= complex.complex_id %>/subunits/<%= s.uniprot_id %>/delete"
+                style="display:inline;" onsubmit="return confirm('Remove this subunit from the complex?');">
+            <button type="submit" style="font-size: 0.75rem; padding: 1px 6px;">remove</button>
+          </form>
+        </li>
+      <% }) %>
+    </ul>
+    <form method="post" action="/admin/complexes/<%= complex.complex_id %>/subunits" style="display:flex; gap: 8px; align-items: flex-end;">
+      <label style="flex:1; margin-top:0;">Add subunit (UniProt ID)
+        <input type="text" name="uniprot_id" placeholder="e.g. P41182" required />
+      </label>
+      <button type="submit">Add</button>
+    </form>
+
+    <hr style="margin: 2rem 0; border: none; border-top: 1px solid #ddd;" />
     <form method="post" action="/admin/complexes/<%= complex.complex_id %>/delete"
-          onsubmit="return confirm('Delete this complex? This cannot be undone.');" style="margin-top: 2rem;">
+          onsubmit="return confirm('Delete this complex? This cannot be undone.');">
       <button type="submit" class="delete-btn">Delete this complex</button>
+
     </form>
   <% } %>
 </body>

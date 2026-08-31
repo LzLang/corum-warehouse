@@ -173,6 +173,32 @@ class Complex {
     db.prepare("DELETE FROM complex WHERE complex_id = ?").run(id);
     return existing;
   }
+
+  // Links an existing protein as a subunit to this complex (complex_subunit
+  // is the many-to-many junction table, see schema.sql). Neither
+  // Complex.createOne nor Protein.createOne creates this link automatically
+  // - a freshly created complex has 0 subunits, a freshly created protein
+  // belongs to 0 complexes, until this method (or removeSubunit) is called
+  // explicitly.
+  static addSubunit(complexId, uniprotId) {
+    const db = getDb();
+    const complex = this.getById(complexId);
+    if (!complex) throw new NotFoundError(`Complex with ID ${complexId} not found`);
+
+    const protein = db.prepare("SELECT 1 FROM protein WHERE uniprot_id = ?").get(uniprotId);
+    if (!protein) throw new ValidationError(`Protein with UniProt ID ${uniprotId} does not exist`);
+
+    db.prepare("INSERT OR IGNORE INTO complex_subunit (complex_id, uniprot_id) VALUES (?, ?)").run(complexId, uniprotId);
+    return this.getById(complexId);
+  }
+
+  // Removes a subunit link again (does NOT delete the protein itself, only
+  // the entry in complex_subunit).
+  static removeSubunit(complexId, uniprotId) {
+    const db = getDb();
+    db.prepare("DELETE FROM complex_subunit WHERE complex_id = ? AND uniprot_id = ?").run(complexId, uniprotId);
+    return this.getById(complexId);
+  }
 }
 
 module.exports = Complex;
