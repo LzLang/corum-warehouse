@@ -132,11 +132,21 @@ async function openComplexDetail(id, { pushHistory = true } = {}) {
 
     ${goTags ? `<div class="detail-section"><h4>GO-Terms</h4><ul class="tag-list">${goTags}</ul></div>` : ""}
     ${funcatTags ? `<div class="detail-section"><h4>FunCat-Terms</h4><ul class="tag-list">${funcatTags}</ul></div>` : ""}
+
+    <div class="detail-section">
+      <h4>All subunits (${c.subunits.length})</h4>
+      <ul class="tag-list">
+        ${c.subunits.map(s => `<li data-protein="${s.uniprot_id}">${s.gene_name || s.uniprot_id}</li>`).join("")}
+      </ul>
+    </div>
   `;
 
   document.getElementById("diagramSlot").innerHTML = renderComplexDiagram(c.subunits);
   document.querySelectorAll(".diagram-node").forEach((node) => {
     node.addEventListener("click", () => openProteinDetail(node.dataset.uniprot));
+  });
+  document.querySelectorAll("#detailContent [data-protein]").forEach(li => {
+    li.addEventListener("click", () => openProteinDetail(li.dataset.protein));
   });
 }
 // Add event listeners to close the overlay when the close button or backdrop is clicked
