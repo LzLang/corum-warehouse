@@ -1,28 +1,68 @@
 #!/bin/bash
+# test.sh
+# Tests the REST routes of the CORUM server against a running server instance.
+# Prerequisite: server must already be running (see README: npm start), default port 3000.
+#
+# Usage: ./test.sh [BASE_URL]
+#   BASE_URL optional, default: http://localhost:3000
+
 BASE_URL="${1:-http://localhost:3000}"
 PASS=0
 FAIL=0
 
+# Checks whether a route returns the expected HTTP status code.
+# Optional 4th parameter: Accept header (default: application/json).
 check_status() {
-  local description="$1" url="$2" expected="$3"
-  local actual=$(curl -s -o /dev/null -w "%{http_code}" "$url")
-  if [ "$actual" == "$expected" ]; then
-    echo "OK   [$actual] $description"; PASS=$((PASS + 1))
+  local description="$1"
+  local url="$2"
+  local expected_status="$3"
+  local accept_header="${4:-application/json}"
+
+  actual_status=$(curl -s -o /tmp/test_response.json -w "%{http_code}" -H "Accept: $accept_header" -G "$url")
+
+  if [ "$actual_status" == "$expected_status" ]; then
+    echo "OK   [$actual_status] $description"
+    PASS=$((PASS + 1))
   else
-    echo "FAIL [$actual, erwartet $expected] $description"; FAIL=$((FAIL + 1))
+    echo "FAIL [$actual_status, expected $expected_status] $description"
+    echo "     Response: $(cat /tmp/test_response.json)"
+    FAIL=$((FAIL + 1))
   fi
 }
 
-echo "Waiting for server..."
+echo "Testing CORUM Warehouse API at $BASE_URL"
+echo "=========================================="
+
+# Wait until the server is reachable (max. 10 seconds) instead of testing
+# immediately.
+echo -n "Waiting for server..."
 for i in $(seq 1 20); do
-  curl -s -o /dev/null "$BASE_URL/api" && break
+  if curl -s -o /dev/null "$BASE_URL/api"; then
+    echo " ready."
+    break
+  fi
+  if [ "$i" -eq 20 ]; then
+    echo ""
+    echo "ERROR: server not reachable at $BASE_URL (10s timeout)."
+    echo "Is the server running? (e.g. 'npm start' in a separate terminal)"
+    exit 1
+  fi
   sleep 0.5
+  echo -n "."
 done
 
-check_status "GET /api throws 200" "$BASE_URL/api" "200"
-check_status "GET /api/complexes/1 throws 200" "$BASE_URL/api/complexes/1" "200"
-check_status "GET /api/complexes/999999 throws 404" "$BASE_URL/api/complexes/999999" "404"
+# --- API overview ---
+check_status "GET /api returns 200" "$BASE_URL/api" "200"
 
-echo "Results: $PASS passed, $FAIL failed"
-[ "$FAIL" -gt 0 ] && exit 1
+# --- Complexes: getById ---
+check_status "GET /api/complexes/1 returns 200" "$BASE_URL/api/complexes/1" "200"
+check_status "GET /api/complexes/999999 returns 404 (does not exist)" "$BASE_URL/api/complexes/999999" "404"
+check_status "GET /api/complexes/abc returns 400 (invalid ID)" "$BASE_URL/api/complexes/abc" "400"
+
+echo "=========================================="
+echo "Result: $PASS passed, $FAIL failed"
+
+if [ "$FAIL" -gt 0 ]; then
+  exit 1
+fi
 exit 0
