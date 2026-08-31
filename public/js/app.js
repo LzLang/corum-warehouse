@@ -77,7 +77,12 @@ async function openComplexDetail(id) {
       <h4>Key data</h4>
       <p><strong>Organism:</strong> ${c.organism}</p>
       ${c.cell_line ? `<p><strong>Cell line:</strong> ${c.cell_line}</p>` : ""}
-      <p><strong>Method:</strong> ${c.purification_method}</p>
+      <p>
+        <strong>Method:</strong>
+        <ul class="method-list">
+          ${c.purification_method.split(";").map(m => `<li>${m}</li>`).join("")}
+        </ul>
+      </p>
       ${c.synonyms ? `<p><strong>Synonyms:</strong> ${c.synonyms}</p>` : ""}
       <p><strong>Publication:</strong>
         <a class="publication-link" href="https://pubmed.ncbi.nlm.nih.gov/${c.pubmed_id}" target="_blank" rel="noopener">PMID ${c.pubmed_id}</a>
@@ -138,11 +143,19 @@ async function renderPlots() {
   ]);
   new Chart(document.getElementById("sizeChart"), {
     type: "bar",
-    data: { labels: dist.data.map((d) => d.subunit_count), datasets: [{ data: dist.data.map((d) => d.complex_count) }] },
+    data: {
+      labels: dist.data.map((d) => d.subunit_count),
+      datasets: [{ data: dist.data.map((d) => d.complex_count) }]
+    },
+    options: { plugins: { legend: { display: false } } },
   });
   new Chart(document.getElementById("reuseChart"), {
     type: "bar",
-    data: { labels: top.data.map((d) => d.gene_name), datasets: [{ data: top.data.map((d) => d.complex_count) }] },
+    data: {
+      labels: top.data.map((d) => d.gene_name),
+      datasets: [{ data: top.data.map((d) => d.complex_count) }]
+    },
+    options: { plugins: { legend: { display: false } } },
   });
   new Chart(document.getElementById("organismChart"), {
     type: "bar",

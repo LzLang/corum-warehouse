@@ -228,7 +228,7 @@ button:active { transform: translateY(1px); }
 }
 #detailContent li:hover { background: rgba(69, 224, 197, 0.08); }
 
-.publication-link { color: #e8a548; }
+.publication-link { color: var(--accent-amber); }
 
 .detail-section { margin-top: 20px; }
 .detail-section h4 {
@@ -256,6 +256,10 @@ button:active { transform: translateY(1px); }
 .diagram-node:hover .diagram-node__circle { fill: var(--accent-cyan-dim); stroke: var(--accent-cyan); }
 .diagram-node:hover .diagram-node__label { fill: var(--accent-cyan); }
 .diagram-overflow { font-family: var(--font-mono); font-size: 9px; fill: var(--text-faint); }
+
+.method-list li {
+  pointer-events: none;
+}
 
 /* ---------- Diagram ---------- */
 .diagram { width: 100%; max-width: 260px; display: block; margin: 12px auto; }
