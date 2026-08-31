@@ -1,4 +1,11 @@
 // models/Protein.js
+// This module defines the Protein class, which provides methods for interacting with the protein data in the database.
+// It includes methods for retrieving a protein by its UniProt ID, searching for proteins with various filters and pagination, and optional CRUD operations (create, update, delete) for proteins.
+// The Protein class interacts with the database using SQL queries and provides a structured interface for accessing protein data.
+// The Protein class is designed to work with a SQLite database and uses prepared statements for secure and efficient data retrieval and manipulation.
+// The class also includes error handling for validation and not found scenarios, ensuring that the application can gracefully handle unexpected situations.
+
+// Import necessary modules and functions for database access, query parsing, search argument compilation, pagination, sorting, and error handling
 const { getDb } = require("../lib/db");
 const { parseFilter } = require("../lib/queryParser");
 const { compileSearchArg, fieldsToSearchArg, combineSearchArgs } = require("../lib/searchArgCompiler");
@@ -10,6 +17,7 @@ const FILTERABLE_FIELDS = ["uniprot_id", "entrez_id", "gene_name", "gene_syn", "
 const SORTABLE_FIELDS = ["uniprot_id", "gene_name", "protein_name"];
 const DEFAULT_SORT_FIELD = "gene_name";
 
+// The Protein class provides methods for interacting with the "protein" table in the database
 class Protein {
   // Retrieves a protein by its UniProt ID from the database, including its associated complexes
   // uniprotId: the UniProt ID of the protein to retrieve
@@ -85,19 +93,27 @@ class Protein {
   // Optional CRUD extension, analogous to Complex.js.
   // ============================================================
 
-  // uniprot_id is TEXT PRIMARY KEY (no auto-increment possible) - the
-  // client MUST supply it explicitly, unlike Complex.createOne().
+  // Creates a new protein in the database with the provided data
+  // data: an object containing the protein details (uniprot_id, entrez_id, gene_name, gene_syn, protein_name, organism)
+  // Returns the newly created protein object
+  // Throws a ValidationError if the uniprot_id is missing or invalid, or if a protein with the same uniprot_id already exists
+  // Throws a NotFoundError if the protein could not be created for any other reason
+  // Note: This method does not create any associated complexes; it only creates the protein entry in the database.
+  //      If you want to associate the protein with complexes, you can use the addSubunit method in the Complex class after creating the protein.
+  //      The protein will be added to the complex as a subunit.
   static createOne(data) {
     const db = getDb();
-
+    // Validate the input data to ensure that uniprot_id is provided and is a non-empty string
     if (!data || typeof data.uniprot_id !== "string" || !data.uniprot_id.trim()) {
       throw new ValidationError("uniprot_id is required and must be a non-empty string");
     }
     const uniprotId = data.uniprot_id.trim();
 
     const existing = db.prepare("SELECT 1 FROM protein WHERE uniprot_id = ?").get(uniprotId);
+    // Check if a protein with the same uniprot_id already exists in the database; if so, throw a ValidationError
     if (existing) throw new ValidationError(`Protein with UniProt ID ${uniprotId} already exists`);
 
+    // Insert the new protein into the database using a prepared statement to prevent SQL injection
     db.prepare(
       `INSERT INTO protein (uniprot_id, entrez_id, gene_name, gene_syn, protein_name, organism)
        VALUES (@uniprot_id, @entrez_id, @gene_name, @gene_syn, @protein_name, @organism)`
@@ -113,17 +129,32 @@ class Protein {
     return this.getById(uniprotId);
   }
 
+  // Updates an existing protein in the database with the provided data
+  // uniprotId: the UniProt ID of the protein to update
+  // data: an object containing the fields to update (entrez_id, gene_name, gene_syn, protein_name, organism)
+  // Returns the updated protein object
+  // Throws a NotFoundError if the protein with the specified uniprotId does not exist
+  // Throws a ValidationError if no valid fields are provided for update
+  // Note: This method does not update the uniprot_id itself; it only updates the other fields of the protein.
+  //     If you want to change the uniprot_id, you would need to delete the existing protein and create a new one with the desired uniprot_id.
+  //     The uniprot_id is considered a unique identifier for the protein and should not be changed.
+  //     The method ensures that only allowed fields are updated, and any attempt to update uniprot_id will be ignored.
+  //     The allowed fields for update are: entrez_id, gene_name, gene_syn, protein_name, and organism.
+  //     If no valid fields are provided in the data object, a ValidationError will be thrown.
   static updateOne(uniprotId, data) {
     const db = getDb();
     const existing = this.getById(uniprotId);
+    // Check if the protein with the specified uniprotId exists; if not, throw a NotFoundError
     if (!existing) throw new NotFoundError(`Protein with UniProt ID ${uniprotId} not found`);
 
     const allowedFields = ["entrez_id", "gene_name", "gene_syn", "protein_name", "organism"];
     const updates = Object.entries(data || {}).filter(([key]) => allowedFields.includes(key));
+    // If no valid fields are provided for update, throw a ValidationError
     if (updates.length === 0) {
       throw new ValidationError(`No valid fields provided to update. Allowed: ${allowedFields.join(", ")}`);
     }
 
+    // Build the SQL SET clause and parameters for the update query
     const setSql = updates.map(([key]) => `${key} = @${key}`).join(", ");
     const params = Object.fromEntries(updates);
     db.prepare(`UPDATE protein SET ${setSql} WHERE uniprot_id = @uniprot_id`).run({ ...params, uniprot_id: uniprotId });
@@ -131,13 +162,19 @@ class Protein {
     return this.getById(uniprotId);
   }
 
-  // complex_subunit rows are cleaned up automatically via ON DELETE CASCADE -
-  // a deleted protein disappears from all complex subunit lists too.
+  // Deletes an existing protein from the database by its UniProt ID
+  // uniprotId: the UniProt ID of the protein to delete
+  // Returns the deleted protein object
+  // Throws a NotFoundError if the protein with the specified uniprotId does not exist
+  // Note: Deleting a protein will also remove its associated subunit links in the complex_subunit table due to ON DELETE CASCADE.
+  //     The method ensures that the protein is removed from any complexes it was associated with, maintaining referential integrity in the database.
   static deleteOne(uniprotId) {
     const db = getDb();
     const existing = this.getById(uniprotId);
+    // Check if the protein with the specified uniprotId exists; if not, throw a NotFoundError
     if (!existing) throw new NotFoundError(`Protein with UniProt ID ${uniprotId} not found`);
 
+    // Delete the protein from the database using a prepared statement to prevent SQL injection
     db.prepare("DELETE FROM protein WHERE uniprot_id = ?").run(uniprotId);
     return existing;
   }

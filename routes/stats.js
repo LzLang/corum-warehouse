@@ -1,9 +1,17 @@
 // routes/stats.js
+// This module defines the routes for handling requests related to statistical data in the application.
+// It uses the Express framework to create a router and defines various endpoints for retrieving statistical information about complexes and proteins.
+// The routes support JSON responses and provide data such as subunit distribution, top reused proteins, organism distribution, GO term frequency, and FunCat term frequency.
+// The module imports the getDb function to interact with the underlying database and perform queries to retrieve the required statistical data.
+// The router is exported for use in the main application, allowing it to be mounted at a specific path (e.g., /api/stats) to handle statistics-related requests.
+
 const express = require("express");
 const { getDb } = require("../lib/db");
 
 const router = express.Router();
 
+// GET /api/stats/subunit-distribution
+// Retrieves the distribution of subunit counts across all complexes
 router.get("/subunit-distribution", (req, res, next) => {
   try {
     const db = getDb();
@@ -21,6 +29,10 @@ router.get("/subunit-distribution", (req, res, next) => {
   }
 });
 
+// GET /api/stats/top-reused-proteins
+// Retrieves the top reused proteins based on the number of complexes they are part of
+// Query Parameter:
+// - limit: the maximum number of top reused proteins to return (default is 10, maximum is 50)
 router.get("/top-reused-proteins", (req, res, next) => {
   try {
     const db = getDb();
@@ -40,6 +52,8 @@ router.get("/top-reused-proteins", (req, res, next) => {
   }
 });
 
+// GET /api/stats/organism-distribution
+// Retrieves the distribution of complexes across different organisms
 router.get("/organism-distribution", (req, res, next) => {
   try {
     const db = getDb();
@@ -60,6 +74,10 @@ router.get("/organism-distribution", (req, res, next) => {
   }
 });
 
+// GET /api/stats/go-term-frequency
+// Retrieves the frequency of GO terms associated with complexes
+// Query Parameter:
+// - limit: the maximum number of GO terms to return (default is 10, maximum is 50)
 router.get("/go-term-frequency", (req, res, next) => {
   try {
     const db = getDb();
@@ -86,6 +104,10 @@ router.get("/go-term-frequency", (req, res, next) => {
   }
 });
 
+// GET /api/stats/funcat-term-frequency
+// Retrieves the frequency of FunCat terms associated with complexes
+// Query Parameter:
+// - limit: the maximum number of FunCat terms to return (default is 10, maximum is 50)
 router.get("/funcat-term-frequency", (req, res, next) => {
   try {
     const db = getDb();

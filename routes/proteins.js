@@ -1,4 +1,12 @@
 // routes/proteins.js
+// This module defines the routes for handling requests related to proteins in the application.
+// It uses the Express framework to create a router and defines various endpoints for retrieving, creating, updating, and deleting proteins.
+// The routes support both JSON and HTML responses based on the Accept header of the request.
+// The module imports the Protein model to interact with the underlying data storage and perform operations on protein entities.
+// The router is exported for use in the main application, allowing it to be mounted at a specific path (e.g., /api/proteins) to handle protein-related requests.
+// The routes include endpoints for searching proteins with optional filtering, pagination, and sorting, as well as retrieving a specific protein by its UniProt ID.
+// The module also includes optional CRUD extension routes for creating, updating, and deleting proteins, which can be enabled based on the application's requirements.
+
 const express = require("express");
 const Protein = require("../models/Protein");
 
@@ -76,6 +84,7 @@ router.get("/:uniprotId", (req, res, next) => {
 // Optional CRUD extension (see README) - POST/PUT/DELETE
 // ============================================================
 
+// POST /api/proteins
 router.post("/", (req, res, next) => {
   try {
     const created = Protein.createOne(req.body);
@@ -85,6 +94,7 @@ router.post("/", (req, res, next) => {
   }
 });
 
+// PUT /api/proteins/:uniprotId
 router.put("/:uniprotId", (req, res, next) => {
   try {
     const updated = Protein.updateOne(req.params.uniprotId, req.body);
@@ -94,6 +104,7 @@ router.put("/:uniprotId", (req, res, next) => {
   }
 });
 
+// DELETE /api/proteins/:uniprotId
 router.delete("/:uniprotId", (req, res, next) => {
   try {
     const deleted = Protein.deleteOne(req.params.uniprotId);

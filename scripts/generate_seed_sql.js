@@ -86,6 +86,9 @@ function alignedSplit(raw, expectedLength) {
 // Main
 // ------------------------------------------------------------
 
+// The main function reads the raw CORUM data file, processes each line to generate SQL INSERT 
+// statements for complexes, proteins, GO terms, and FunCat terms, and writes the generated SQL statements 
+// to the output file.
 function main() {
   // Read the raw data file
   const raw = fs.readFileSync(DATA_FILE, "utf-8");

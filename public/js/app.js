@@ -1,5 +1,14 @@
 // public/js/app.js
-// This script handles the client-side logic for searching and displaying protein complexes
+// This module implements the frontend logic for the CORUM warehouse web application, providing functionality
+// for searching and displaying complexes and proteins, as well as rendering various statistics and visualizations.
+// It defines a set of functions that handle user interactions, manage application state, and update the 
+// DOM with search results and detail views.
+// The application state is maintained in a `state` object, which tracks the current search mode (complex or protein),
+// search query, pagination, and sorting options. The application uses the API client defined in `api.js` to
+// communicate with the backend server and retrieve data.
+// The application also includes functionality for rendering charts using Chart.js, displaying detail overlays
+// for complexes and proteins, and managing navigation history within the overlay.
+
 const state = {
   mode: "complex", // "complex" | "protein"
   quickSearch: "",
@@ -43,10 +52,12 @@ const el2 = {
   overlayBack: document.getElementById("overlayBack"),
   detailContent: document.getElementById("detailContent"),
 };
+// Select DOM elements for the advanced search toggle and input field
 const el3 = { 
     advancedToggle: document.getElementById("advancedToggle"),
     advancedInput: document.getElementById("advancedInput")
 };
+// Add an event listener to the advanced search toggle button to show/hide the advanced search input field
 el3.advancedToggle.addEventListener("click", () => { el3.advancedInput.hidden = !el3.advancedInput.hidden; });
 
 // Small In-Memory-Navigation history
@@ -60,6 +71,7 @@ async function runSearch() {
   const clauses = [];
 
   const quickField = state.mode === "complex" ? "complex_name" : "gene_name";
+  // If a quick search term is provided, add a filter clause for the appropriate field (complex_name or gene_name)
   if (quickFilter) {
     clauses.push(`${quickField}~'${quickFilter.replace(/'/g, "\\'")}'`);
   }
@@ -67,6 +79,7 @@ async function runSearch() {
     clauses.push(advancedFilter.replace(/'/g, "\\'"));
   }
 
+  // Determine the appropriate search function based on the current mode (complex or protein)
   const searchFn = state.mode === "complex" ? API.searchComplexes : API.searchProteins;
   const result = await searchFn({
     simpleParams: undefined,
@@ -82,22 +95,28 @@ async function runSearch() {
 // Function to open the detail overlay for a specific complex by its ID
 // id: the ID of the complex to display
 // options: an object with optional parameters (pushHistory: boolean) to control history behavior
+// If pushHistory is true, the current view is pushed onto the history stack before navigating to 
+// the new complex detail view
+// The function fetches the complex details from the API and updates the overlay content with the retrieved data
 async function openComplexDetail(id, { pushHistory = true } = {}) {
   // If pushHistory is true, push the current view onto the history stack before navigating to the new complex detail view
   if (pushHistory && currentView) overlayHistory.push(currentView);
   currentView = { type: "complex", id };
   updateBackButton();
 
+  // Show the overlay and display a loading message while fetching the complex details from the API
   el2.overlay.hidden = false;
   el2.detailContent.innerHTML = `<p style="color:var(--text-faint)">Loading…</p>`;
 
   const c = await API.getComplex(id);
 
+  // Generate HTML for GO-Terms and FunCat-Terms associated with the complex, creating links to external resources for GO-Terms
   const goTags = c.goTerms.map(g =>
     `<li><a href="https://amigo.geneontology.org/amigo/term/${g.go_id}" target="_blank" rel="noopener" title="${g.go_id}">${g.description || g.go_id}</a></li>`
   ).join("");
   const funcatTags = c.funcatTerms.map(f => `<li title="${f.funcat_id}">${f.description || f.funcat_id}</li>`).join("");
 
+  // Update the overlay content with the complex details, including key data, comments, associated terms, and subunits
   el2.detailContent.innerHTML = `
     <div class="detail-id">Complex ID ${c.complex_id}</div>
     <h2>${c.complex_name}</h2>
@@ -141,6 +160,7 @@ async function openComplexDetail(id, { pushHistory = true } = {}) {
     </div>
   `;
 
+  // Render the complex diagram in the overlay and add click event listeners to the diagram nodes and subunit list items
   document.getElementById("diagramSlot").innerHTML = renderComplexDiagram(c.subunits);
   document.querySelectorAll(".diagram-node").forEach((node) => {
     node.addEventListener("click", () => openProteinDetail(node.dataset.uniprot));
@@ -155,6 +175,7 @@ el2.overlayClose.addEventListener("click", () => {
   overlayHistory.length = 0;
   currentView = null;
 });
+// Add an event listener to the overlay backdrop to close the overlay when clicked, clearing the history and current view
 el2.overlayBackdrop.addEventListener("click", () => {
   el2.overlay.hidden = true;
   overlayHistory.length = 0;
@@ -165,15 +186,20 @@ el2.overlayBackdrop.addEventListener("click", () => {
 // Function to open the detail overlay for a specific protein by its UniProt ID
 // uniprotId: the UniProt ID of the protein to display
 // options: an object with optional parameters (pushHistory: boolean) to control history behavior
+// If pushHistory is true, the current view is pushed onto the history stack before navigating to the new protein detail view
+// The function fetches the protein details from the API and updates the overlay content with the retrieved data
 async function openProteinDetail(uniprotId, { pushHistory = true } = {}) {
   // If pushHistory is true, push the current view onto the history stack before navigating to the new protein detail view
   if (pushHistory && currentView) overlayHistory.push(currentView);
   currentView = { type: "protein", id: uniprotId };
   updateBackButton();
 
+  // Show the overlay and display a loading message while fetching the protein details from the API
   el2.overlay.hidden = false;
   el2.detailContent.innerHTML = `<p style="color:var(--text-faint)">Loading…</p>`;
 
+  // Fetch the protein details from the API using the provided UniProt ID and 
+  // update the overlay content with the retrieved data
   const p = await API.getProtein(uniprotId);
   el2.detailContent.innerHTML = `
     <div class="detail-id">${p.uniprot_id}</div>
@@ -196,6 +222,7 @@ async function openProteinDetail(uniprotId, { pushHistory = true } = {}) {
     </div>
   `;
 
+  // Add click event listeners to the list items representing complexes in which the protein occurs
   document.querySelectorAll("#detailContent [data-complex]").forEach(li => {
     li.addEventListener("click", () => openComplexDetail(li.dataset.complex));
   });
@@ -203,6 +230,7 @@ async function openProteinDetail(uniprotId, { pushHistory = true } = {}) {
 
 // Function to render the subunit distribution and top reused proteins charts using Chart.js
 async function renderPlots() {
+  // Fetch the necessary statistics from the API in parallel using Promise.all
   const [dist, top, orgs, goFreq, funcatFreq] = await Promise.all([
     API.subunitDistribution(),
     API.topReusedProteins(10),
@@ -210,6 +238,8 @@ async function renderPlots() {
     API.goTermFrequency(10),
     API.funcatTermFrequency(10)
   ]);
+  // Render the subunit distribution chart, top reused proteins chart, organism distribution chart, 
+  // GO-Term frequency chart, and FunCat-Term frequency chart using Chart.js
   new Chart(document.getElementById("sizeChart"), {
     type: "bar",
     data: {
@@ -266,25 +296,35 @@ async function renderPlots() {
   });
 }
 
+// Function to set the current search mode (complex or protein) and update the UI accordingly
+// mode: the search mode to set ("complex" or "protein")
+// The function updates the state, resets the page and search inputs, updates the active mode button, 
+// and updates the placeholders for the quick search and advanced search input fields based on the selected mode
+// It also updates the sorting options in the sortBy dropdown based on the selected mode and triggers a new search
 function setMode(mode) {
+  // Update the application state with the selected mode, reset the page to 1, and clear 
+  // the quick search and advanced search inputs
   state.mode = mode;
   state.page = 1;
   state.quickSearch = "";
   el.quickSearch.value = "";
   el3.advancedInput.value = "";
 
+  // Update the active state of the mode buttons and set the placeholders 
+  // for the quick search and advanced search input fields
   el.modeComplex.classList.toggle("active", mode === "complex");
   el.modeProtein.classList.toggle("active", mode === "protein");
   el.quickSearch.placeholder = mode === "complex" ? "Search complex names…" : "Search gene names…";
   el3.advancedInput.placeholder = mode === "complex" ? "organism=Human AND cell_line~HeLa" : "gene_syn~MRE11A";
 
+  // Update the sorting options in the sortBy dropdown based on the selected modeh
   const opts = SORT_OPTIONS[mode];
   el.sortBy.innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
   state.sortBy = opts[0].value;
-
+  // Trigger a new search with the updated mode and reset state
   runSearch();
 }
-
+// Add event listeners to the mode buttons to switch between complex and protein search modes when clicked
 el.modeComplex.addEventListener("click", () => setMode("complex"));
 el.modeProtein.addEventListener("click", () => setMode("protein"));
 
@@ -363,12 +403,16 @@ el.searchBtn.addEventListener("click", () => {
   runSearch();
 });
 
+// Add event listeners to the sortBy and sortOrder dropdowns to update the sorting options in the 
+// state and trigger a new search when changed
 el.sortBy.addEventListener("change", () => {
   state.sortBy = el.sortBy.value;
   state.page = 1;
   runSearch();
 });
 
+// Add an event listener to the sortOrder dropdown to update the sorting order in the state 
+// and trigger a new search when changed
 el.sortOrder.addEventListener("change", () => {
   state.sortOrder = el.sortOrder.value;
   state.page = 1;

@@ -1,4 +1,12 @@
 // routes/complexes.js
+// This module defines the routes for handling requests related to complexes in the application.
+// It uses the Express framework to create a router and defines various endpoints for retrieving, creating, updating, and deleting complexes.
+// The routes support both JSON and HTML responses based on the Accept header of the request.
+// The module imports the Complex model to interact with the underlying data storage and perform operations on complex entities.
+// The router is exported for use in the main application, allowing it to be mounted at a specific path (e.g., /api/complexes) to handle complex-related requests.
+// The routes include endpoints for searching complexes with optional filtering, pagination, and sorting, as well as retrieving a specific complex by its ID.
+// The module also includes optional CRUD extension routes for creating, updating, and deleting complexes, which can be enabled based on the application's requirements.
+
 const express = require("express");
 const Complex = require("../models/Complex");
 

@@ -1,6 +1,11 @@
 // public/js/api.js
+// This module provides a simple API client for interacting with the backend server's RESTful API endpoints.
+// It defines a set of functions that make HTTP requests to the server and handle responses, including error handling.
+// The API client is implemented as an immediately-invoked function expression (IIFE) that returns an object with methods for various API operations.
+// The API client uses the Fetch API to make requests and returns promises that resolve to the parsed JSON response or throw an error if the request fails.
+// The API client is designed to be used in a browser environment and assumes that the server is hosted on the same origin as the client.
+// The API client provides methods for searching complexes and proteins, retrieving specific complex or protein details, and fetching various statistics related to complexes and proteins.
 
-// This module provides a simple API client for interacting with the CORUM warehouse server
 const API = (() => {
   // Helper function to make a GET request to the specified path with optional query parameters
   async function request(path, params = {}) {

@@ -1,4 +1,12 @@
 // models/Complex.js
+// This file defines the Complex model, which provides methods for interacting with the "complex" table in the database.
+// It includes methods for retrieving, searching, creating, updating, and deleting complexes, as well as managing their associated subunits.
+// The Complex model is designed to be used in a read-only context, but optional CRUD methods are included for demonstration purposes.
+// The Complex model is implemented as a class with static methods, allowing for easy access without instantiating the class.
+// The Complex model relies on several utility functions and constants defined in other modules, such as getDb, buildPagination,
+// buildSort, parseFilter, compileSearchArg, fieldsToSearchArg, combineSearchArgs, ValidationError, and NotFoundError.
+
+// Import necessary modules and utility functions
 const { getDb } = require("../lib/db");
 const { buildPagination, buildSort } = require("../lib/queryHelpers");
 const { parseFilter } = require("../lib/queryParser");
@@ -22,6 +30,7 @@ const FILTERABLE_FIELDS = [
   "subunits_comment",
 ];
 
+// The Complex class provides methods for interacting with the "complex" table in the database
 class Complex {
   // Retrieves a complex by its ID from the database, including its subunits, GO terms, and FunCat terms
   // id: the ID of the complex to retrieve
@@ -114,16 +123,22 @@ class Complex {
   // see README) - demonstrates create/update/delete.
   // ============================================================
 
-  // complex_id is NOT supplied by the client: SQLite assigns it
-  // automatically (INTEGER PRIMARY KEY without an explicit value -> next
-  // free rowid), avoiding any collision with imported CORUM IDs.
+  // Creates a new complex in the database with the provided data. The complex_id is automatically 
+  // assigned by SQLite (INTEGER PRIMARY KEY without an explicit value -> next free rowid), 
+  // avoiding any collision with imported CORUM IDs.
+  // data: an object containing the complex details to create
+  // Returns the newly created complex object, including its assigned complex_id
+  // Throws a ValidationError if required fields are missing or invalid
+  // Throws a NotFoundError if the specified organism does not exist in the database
+  // Note: This method does not create any subunit links; they must be added separately using addSubunit().
   static createOne(data) {
     const db = getDb();
-
+    // Validate required fields
     if (!data || typeof data.complex_name !== "string" || !data.complex_name.trim()) {
       throw new ValidationError("complex_name is required and must be a non-empty string");
     }
-
+    
+    // Insert the new complex into the database and retrieve the assigned complex_id
     const result = db
       .prepare(
         `INSERT INTO complex
@@ -146,24 +161,34 @@ class Complex {
     return this.getById(result.lastInsertRowid);
   }
 
-  // Updates individual fields of an existing complex. Only the columns
-  // listed in allowedFields may be changed (complex_id itself is
+  // Updates an existing complex in the database with the provided data.
+  // Only the columns listed in allowedFields may be changed (complex_id itself is
   // intentionally not updatable).
+  // id: the ID of the complex to update
+  // data: an object containing the fields to update and their new values
+  // Returns the updated complex object
+  // Throws a NotFoundError if the complex with the specified ID does not exist
+  // Throws a ValidationError if no valid fields are provided for update
   static updateOne(id, data) {
     const db = getDb();
     const existing = this.getById(id);
+    // Check if the complex exists; if not, throw a NotFoundError
     if (!existing) throw new NotFoundError(`Complex with ID ${id} not found`);
 
+    // Define the allowed fields that can be updated
     const allowedFields = [
       "complex_name", "organism", "synonyms", "cell_line",
       "purification_method", "pubmed_id", "complex_comment",
       "disease_comment", "subunits_comment",
     ];
+    // Filter the provided data to include only the allowed fields for update
     const updates = Object.entries(data || {}).filter(([key]) => allowedFields.includes(key));
+    // If no valid fields are provided for update, throw a ValidationError
     if (updates.length === 0) {
       throw new ValidationError(`No valid fields provided to update. Allowed: ${allowedFields.join(", ")}`);
     }
 
+    // Build the SQL SET clause and parameters for the update query
     const setSql = updates.map(([key]) => `${key} = @${key}`).join(", ");
     const params = Object.fromEntries(updates);
     db.prepare(`UPDATE complex SET ${setSql} WHERE complex_id = @complex_id`).run({ ...params, complex_id: id });
@@ -171,8 +196,11 @@ class Complex {
     return this.getById(id);
   }
 
-  // complex_subunit/complex_go_term/complex_funcat_term rows are cleaned up
-  // automatically via the ON DELETE CASCADE constraints in schema.sql.
+  // Deletes an existing complex from the database by its ID.
+  // id: the ID of the complex to delete
+  // Returns the deleted complex object
+  // Throws a NotFoundError if the complex with the specified ID does not exist
+  // Note: Deleting a complex will also remove its associated subunit links due to ON DELETE CASCADE.
   static deleteOne(id) {
     const db = getDb();
     const existing = this.getById(id);
@@ -182,7 +210,13 @@ class Complex {
     return existing;
   }
 
-  // Links an existing protein as a subunit to this complex (complex_subunit
+  // Adds a subunit link between a complex and a protein in the database.
+  // complexId: the ID of the complex to which the subunit will be added
+  // uniprotId: the UniProt ID of the protein to be added as a subunit
+  // Returns the updated complex object with the new subunit link
+  // Throws a NotFoundError if the complex with the specified ID does not exist
+  // Throws a ValidationError if the protein with the specified UniProt ID does not exist
+  // NOTE: Links an existing protein as a subunit to this complex (complex_subunit
   // is the many-to-many junction table, see schema.sql). Neither
   // Complex.createOne nor Protein.createOne creates this link automatically
   // - a freshly created complex has 0 subunits, a freshly created protein
@@ -191,17 +225,25 @@ class Complex {
   static addSubunit(complexId, uniprotId) {
     const db = getDb();
     const complex = this.getById(complexId);
+    // Check if the complex exists; if not, throw a NotFoundError
     if (!complex) throw new NotFoundError(`Complex with ID ${complexId} not found`);
 
     const protein = db.prepare("SELECT 1 FROM protein WHERE uniprot_id = ?").get(uniprotId);
+    // Check if the protein exists; if not, throw a ValidationError
     if (!protein) throw new ValidationError(`Protein with UniProt ID ${uniprotId} does not exist`);
 
+    // Insert the subunit link into the complex_subunit junction table, ignoring duplicates
     db.prepare("INSERT OR IGNORE INTO complex_subunit (complex_id, uniprot_id) VALUES (?, ?)").run(complexId, uniprotId);
     return this.getById(complexId);
   }
 
-  // Removes a subunit link again (does NOT delete the protein itself, only
-  // the entry in complex_subunit).
+  // Removes a subunit link between a complex and a protein in the database.
+  // complexId: the ID of the complex from which the subunit will be removed
+  // uniprotId: the UniProt ID of the protein to be removed as a subunit
+  // Returns the updated complex object without the removed subunit link
+  // Throws a NotFoundError if the complex with the specified ID does not exist
+  // Note: This method does not delete the protein itself;
+  // it only removes the association between the complex and the protein.
   static removeSubunit(complexId, uniprotId) {
     const db = getDb();
     db.prepare("DELETE FROM complex_subunit WHERE complex_id = ? AND uniprot_id = ?").run(complexId, uniprotId);

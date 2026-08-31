@@ -1,4 +1,10 @@
 // server.js
+// This script sets up and starts the CORUM warehouse server using the Express framework.
+// It imports necessary modules, including routers for handling complex, protein, and statistics-related routes.
+// The script checks for the existence of the database file and runs the import process if the database is not found.
+// It configures middleware for parsing request bodies, serving static files, and handling errors.
+// The server listens on a specified port (defaulting to 3000) and logs a message indicating that it is running.
+
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
