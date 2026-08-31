@@ -12,6 +12,11 @@
 </head>
 <body>
   <h1>Proteins</h1>
+  <form action="/api/proteins" method="get">
+    <label>Gene name: <input type="text" name="gene_name" value="<%= query.gene_name || '' %>" /></label>
+    <label>Organism: <input type="text" name="organism" value="<%= query.organism || '' %>" /></label>
+    <button type="submit">Search</button>
+  </form>
   <p>Page <%= pagination.page %> of <%= pagination.totalPages %>, <%= pagination.total %> results.</p>
   <table>
     <tr><th>UniProt-ID</th><th>Gene</th><th>Protein</th></tr>
@@ -23,5 +28,15 @@
       </tr>
     <% } %>
   </table>
+
+  <p>
+    <% if (pagination.page > 1) { %>
+      <a href="/api/proteins?<%= new URLSearchParams({ ...query, page: pagination.page - 1 }).toString() %>">&larr; Previous</a>
+    <% } %>
+    &nbsp;Page <%= pagination.page %> of <%= pagination.totalPages %>&nbsp;
+    <% if (pagination.page < pagination.totalPages) { %>
+      <a href="/api/proteins?<%= new URLSearchParams({ ...query, page: pagination.page + 1 }).toString() %>">Next &rarr;</a>
+    <% } %>
+  </p>
 </body>
 </html>

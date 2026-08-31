@@ -28,5 +28,15 @@
       </tr>
     <% } %>
   </table>
+
+  <p>
+    <% if (pagination.page > 1) { %>
+      <a href="/api/complexes?<%= new URLSearchParams({ ...query, page: pagination.page - 1 }).toString() %>">&larr; Previous</a>
+    <% } %>
+    &nbsp;Page <%= pagination.page %> of <%= pagination.totalPages %>&nbsp;
+    <% if (pagination.page < pagination.totalPages) { %>
+      <a href="/api/complexes?<%= new URLSearchParams({ ...query, page: pagination.page + 1 }).toString() %>">Next &rarr;</a>
+    <% } %>
+  </p>
 </body>
 </html>
