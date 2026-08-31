@@ -13,11 +13,11 @@ The dataset contains 5,280 protein complexes from 10 organisms, including 3,694 
 | **At a glance:** | |
 |---|---|
 | **5,280** | protein complexes |
-| **10** | organisms |
+| **10** | organisms: Human, Mouse, Rat, Mammalia, Bovine, Dog, Rabbit, Hamster, Pig, Mink |
 | **3,694** | human complexes |
 | **7** | normalized database tables |
 | **5** | scientific visualizations |
-| **2** | REST resources |
+| **2** | primary REST resources — complexes and protein |
 
 
 > **AI assistance:** This project was developed with assistance from Claude (Anthropic; Model: Sonnet 5), both during architectural planning and implementation. All generated or suggested code was run and tested individually. The [AI Assistance](#ai-assistance) describes how AI was used in the project.
@@ -62,7 +62,15 @@ Then open **http://localhost:3000** in your browser.
 
 > **Note on `npm install`:** this project depends on `better-sqlite3`, which compiles a small native binary during installation. Recent npm versions (11.16+, and npm 12 by default) block such install-time compilation steps unless explicitly allowed, as a supply-chain security measure. `package.json` already includes the necessary `allowScripts` entry (`"better-sqlite3@13.0.3": true`), so a plain `npm install` should work without any extra step. If npm still reports skipped/blocked scripts, run `npm approve-scripts` and approve `better-sqlite3`.
 
-**Running the tests** (server must already be running):
+**Running the tests** The test suite requires the server to be running. Start it in a separate terminal with npm start, then run npm test:
+```bash
+# Terminal 1
+npm start
+
+# Terminal 2
+npm test
+```
+or
 ```bash
 npm start &
 npm test
@@ -89,13 +97,15 @@ Of the provided CORUM files (`material/`; `misc/` for PDF-files), only **`allCom
 
 | File | Used for | Why (not) |
 |---|---|---|
-| `allComplexes.txt` | **Primary source** for `sql/seed.sql` | Contains all 3684 human complexes from `humanComplexes.txt` **plus** 10 additional human complexes missing there, **plus** 1586 complexes from nine further organisms (mouse, rat, bovine, dog, rabbit, hamster, pig, mink, mammalia) — 5280 complexes in total instead of 3684. Verified by direct ID comparison. |
+| `allComplexes.txt` | **Primary source** for `sql/seed.sql` | Contains all 3,694 human complexes (3,684 from `humanComplexes.txt` **plus** 10 additional human complexes), **and** 1,586 complexes from nine further organisms (mouse, rat, bovine, dog, rabbit, hamster, pig, mink, mammalia) — 5,280 complexes in total instead of 3,684. Verified by direct ID comparison. |
 | `corum_hs_data_formatted.txt` | **Independent validation source** (`scripts/validate_seed_data.js`) | Pre-processed long format, redundant with `allComplexes.txt` as a primary source — instead actively used as a cross-check for the generated data (see [Data Quality & Validation](#data-quality--validation)). |
 | `humanComplexes.txt` | not used | A true subset of `allComplexes.txt` (see above) — fully redundant. |
 | CORUM paper (Tsitsiridis et al., 2023) | Cited, figures used for plausibility checks | Scientific context, not raw data. |
 | `corum_documentation.txt` | Cited as the CORUM homepage URL | Contains only a single URL, no actual data. |
 
 The provided files correspond to a CORUM release in the CORUM 4.x timeframe; the project uses the supplied files rather than attempting to reconstruct or update the dataset from a newer online release.
+
+**Organisms represented in the dataset**: Human, Mouse, Rat, Mammalia, Bovine, Dog, Rabbit, Hamster, Pig and Mink.
 
 **On the choice of dataset:** the assignment offered several options (CORUM, GenomeCRISPR, L1000, SangerCRISPR, PRISM, SangerDrug). CORUM was kept over switching to L1000 (a much larger gene-expression dataset a project partner used) after weighing the trade-off explicitly: L1000's data volume and format (GCTX matrices, requiring `cmapPy`/HDF5 handling) would have added considerable risk for the available time, whereas CORUM's relational structure (complexes, subunits, functional annotations) maps cleanly onto a normalised schema and was already progressing well.
 
@@ -141,7 +151,7 @@ Full schema with all constraints and indexes: [`sql/schema.sql`](sql/schema.sql)
 
 ## Architecture
 
-Two program layers, as specified:
+The application is organized into two main layers: the data-model layer and the server/API layer:
 
 - **Data-Models** (`models/Complex.js`, `models/Protein.js`) — encapsulate   all database access. Each model exposes the two required read functions   (`getById`, `search`) plus, optionally, `createOne`/`updateOne`/`deleteOne` (see [CRUD Extension](#crud-extension-optional)). Models never talk to Express directly and know nothing about HTTP.
 - **Server** (`scripts/server.js` + `routes/*.js`) — a RESTful Express server that turns the models' methods into HTTP endpoints, handles content negotiation, pagination/sorting parameters, and error responses. Routes never touch SQL directly; they only call model methods.
@@ -198,7 +208,7 @@ corum-warehouse/
 
 ## REST API
 
-All endpoints under `/api/complexes` and `/api/proteins` support **content negotiation**: `Accept: application/json` returns JSON (the default, used by the SPA), `Accept: text/html` returns HTML rendered server-side with EJS — mirroring the course example ([SDAM_06_and_07_Data_Model_and_Server_Programming/server.js](https://github.com/asishallab-group/SDAM_06_and_07_Data_Model_and_Server_Programming)).
+All endpoints under `/api/complexes` and `/api/proteins` support **content negotiation**: `Accept: application/json` returns JSON, while `Accept: text/html` returns HTML rendered server-side with EJS — mirroring the course example ([SDAM_06_and_07_Data_Model_and_Server_Programming/server.js](https://github.com/asishallab-group/SDAM_06_and_07_Data_Model_and_Server_Programming)). **If no `Accept: text/html` is explicitly requested, JSON is returned by default. This is also the format used by the SPA.
 
 ### Read functions (core requirement)
 
@@ -213,7 +223,7 @@ All endpoints under `/api/complexes` and `/api/proteins` support **content negot
 **Pagination:** `?page=1&limit=25` (default 25, max 200)
 **Sorting:** `?sortBy=complex_name&sortOrder=asc`
 
-**Four equivalent ways to express the "logical search expression"** (all compiled internally into parameterized prepared statements — no SQL injection risk):
+**Four equivalent ways to express the "logical search expression"** (all compiled internally into parameterized prepared statements — user-supplied values are passed through parameterized prepared statements, preventing SQL injection through filter values.):
 
 1. **Our own filter syntax** (`?filter=...`), used by the SPA:
    ```
@@ -469,7 +479,7 @@ Based on the course example [`SDAM_06_and_07_Data_Model_and_Server_Programming`]
 
 - Simple field parameters (`?organism=Human`, used by the classic `<form>`) are **exact** matches, not substring search — consistent across all form fields, but potentially surprising for users expecting substrings. Our own filter syntax (`~` operator) offers that as an alternative.
 - CORUM's "Functional Complex Groups" (FCGs, see paper Figure 3) are **not** included — that would have required a separate download file that was never provided.
-- CRUD is complete for `Complex` (automatic ID assignment); for `Protein` the `uniprot_id` must be supplied manually when creating one (primary key, no auto-increment possible for `TEXT` columns).
+- CRUD operations are implemented for `Complex` (automatic ID assignment); for `Protein` the `uniprot_id` must be supplied manually when creating one (primary key, no auto-increment possible for `TEXT` columns).
 - Pagination links in the server-rendered views do not forward `limit` (only the fields set via the form) — this only affects manual URL manipulation, not normal form usage.
 
 ---
