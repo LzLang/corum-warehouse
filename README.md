@@ -67,7 +67,7 @@ npm start
 
 Then open **http://localhost:3000** in your browser.
 
-> **Note on `npm install`:** this project depends on `better-sqlite3`, which compiles a small native binary during installation. Recent npm versions (11.16+, and npm 12 by default) block such install-time compilation steps unless explicitly allowed, as a supply-chain security measure. `package.json` already includes the necessary `allowScripts` entry (`"better-sqlite3@13.0.3": true`), so a plain `npm install` should work without any extra step. If npm still reports skipped/blocked scripts, run `npm approve-scripts` and approve `better-sqlite3`.
+> **Note on `npm install`:** this project depends on `better-sqlite3`, which compiles a small native binary during installation. Depending on the Node.js/npm version and platform, installation may require an install-time build step. Recent npm versions have also introduced stricter controls around dependency install scripts. `package.json` therefore explicitly allows the `allowScripts` entry (`"better-sqlite3@13.0.3": true`), so a plain `npm install` should work without any extra step. If npm nevertheless reports that the package's install script was skipped or blocked, run `npm approve-scripts better-sqlite3` and then reinstall/rebuild the dependency as needed.
 
 **Running the tests** The test suite requires the server to be running. Start it in a separate terminal with npm start, then run npm test:
 ```bash
@@ -215,7 +215,7 @@ corum-warehouse/
 
 ## REST API
 
-All endpoints under `/api/complexes` and `/api/proteins` support **content negotiation**: `Accept: application/json` returns JSON, while `Accept: text/html` returns HTML rendered server-side with EJS — mirroring the course example ([SDAM_06_and_07_Data_Model_and_Server_Programming/server.js](https://github.com/asishallab-group/SDAM_06_and_07_Data_Model_and_Server_Programming)). **If no `Accept: text/html` is explicitly requested, JSON is returned by default. This is also the format used by the SPA.
+All endpoints under `/api/complexes` and `/api/proteins` support **content negotiation**: `Accept: application/json` returns JSON, while `Accept: text/html` returns HTML rendered server-side with EJS — mirroring the course example ([SDAM_06_and_07_Data_Model_and_Server_Programming/server.js](https://github.com/asishallab-group/SDAM_06_and_07_Data_Model_and_Server_Programming)). **If no `Accept: text/html` is explicitly requested, JSON is returned by default**. This is also the format used by the SPA.
 
 ### Read functions (core requirement)
 
