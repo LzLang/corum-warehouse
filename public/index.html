@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <title>CORUM Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -23,6 +25,11 @@
       <div id="resultsGrid"></div>
       <div class="pagination" id="pagination"></div>
     </section>
+
+    <section class="plots">
+      <div class="plot-card"><h3>Distribution of complex quantities</h3><canvas id="sizeChart"></canvas></div>
+      <div class="plot-card"><h3>Most frequently used proteins</h3><canvas id="reuseChart"></canvas></div>
+    </section>
   </main>
   <div class="overlay" id="detailOverlay" hidden>
     <div class="overlay__backdrop" id="overlayBackdrop"></div>
@@ -32,8 +39,6 @@
     </div>
   </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
-  <canvas id="sizeChart"></canvas>
-  <canvas id="reuseChart"></canvas>
   <script src="js/api.js"></script>
   <script src="js/diagram.js"></script>
   <script src="js/app.js"></script>
