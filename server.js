@@ -1,8 +1,15 @@
 // server.js
 const express = require("express");
 const path = require("path");
+// Import the routers for handling complex-related routes
 const complexesRouter = require("./routes/complexes");
+// Import the routers for handling protein-related routes
 const proteinsRouter = require("./routes/proteins");
+// Import the stats router for handling statistics-related routes
+const statsRouter = require("./routes/stats");
+// Import the admin router for handling admin-related routes
+const adminRouter = require("./routes/admin");
+// Import custom error classes for handling specific error scenarios
 const { QueryParseError } = require("./lib/queryParser");
 const { SearchArgError } = require("./lib/searchArgCompiler");
 const { ValidationError, NotFoundError } = require("./lib/errors");
@@ -11,8 +18,8 @@ const { ValidationError, NotFoundError } = require("./lib/errors");
 const app = express();
 // Define the port to listen on, defaulting to 3000 if not specified in the environment variables
 const PORT = process.env.PORT || 3000;
-// Import the stats router for handling statistics-related routes
-const statsRouter = require("./routes/stats");
+
+
 
 // Set up the view engine and views directory for rendering templates
 app.set("view engine", "ejs");
@@ -29,6 +36,8 @@ app.use("/api/complexes", complexesRouter);
 app.use("/api/proteins", proteinsRouter);
 // Use the stats router for handling requests to /api/stats
 app.use("/api/stats", statsRouter);
+// Use the admin router for handling requests to /api/admin
+app.use("/admin", adminRouter);
 
 // Error handling middleware to catch and respond to errors
 app.use((err, req, res, next) => {
