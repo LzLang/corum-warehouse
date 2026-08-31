@@ -217,7 +217,7 @@ button:active { transform: translateY(1px); }
 .detail-id {
   font-family: var(--font-mono);
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.9rem;
 }
 #detailContent {
   margin-top: 34px;
