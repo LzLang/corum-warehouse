@@ -30,6 +30,24 @@ check_status() {
   fi
 }
 
+# Additionally checks whether a given string appears in the response.
+check_contains() {
+  local description="$1"
+  local url="$2"
+  local expected_substring="$3"
+  local accept_header="${4:-application/json}"
+
+  body=$(curl -s -H "Accept: $accept_header" -G "$url")
+  if echo "$body" | grep -q "$expected_substring"; then
+    echo "OK   [contains \"$expected_substring\"] $description"
+    PASS=$((PASS + 1))
+  else
+    echo "FAIL [does NOT contain \"$expected_substring\"] $description"
+    echo "     Response: $body"
+    FAIL=$((FAIL + 1))
+  fi
+}
+
 echo "Testing CORUM Warehouse API at $BASE_URL"
 echo "=========================================="
 
@@ -58,6 +76,31 @@ check_status "GET /api returns 200" "$BASE_URL/api" "200"
 check_status "GET /api/complexes/1 returns 200" "$BASE_URL/api/complexes/1" "200"
 check_status "GET /api/complexes/999999 returns 404 (does not exist)" "$BASE_URL/api/complexes/999999" "404"
 check_status "GET /api/complexes/abc returns 400 (invalid ID)" "$BASE_URL/api/complexes/abc" "400"
+check_contains "GET /api/complexes/1 contains BCL6" "$BASE_URL/api/complexes/1" "BCL6"
+
+# --- Complexes: search (pagination, sorting, filter) ---
+check_status "GET /api/complexes returns 200 (no filter)" "$BASE_URL/api/complexes" "200"
+check_status "GET /api/complexes with pagination returns 200" \
+  "$BASE_URL/api/complexes?page=2&limit=5" "200"
+check_status "GET /api/complexes with sorting returns 200" \
+  "$BASE_URL/api/complexes?sortBy=complex_name&sortOrder=asc" "200"
+check_status "GET /api/complexes with simple filter returns 200" \
+  "$BASE_URL/api/complexes?filter=organism%3DHuman" "200"
+check_status "GET /api/complexes with AND/OR filter returns 200" \
+  "$BASE_URL/api/complexes?filter=organism%3DHuman%20AND%20cell_line~HeLa" "200"
+check_status "GET /api/complexes with invalid filter field returns 400" \
+  "$BASE_URL/api/complexes?filter=not_a_real_field%3D1" "400"
+check_contains "GET /api/complexes with invalid filter field names the field" \
+  "$BASE_URL/api/complexes?filter=not_a_real_field%3D1" "not_a_real_field"
+
+# --- Proteins: getById ---
+check_status "GET /api/proteins/P41182 returns 200" "$BASE_URL/api/proteins/P41182" "200"
+check_contains "GET /api/proteins/P41182 contains BCL6" "$BASE_URL/api/proteins/P41182" "BCL6"
+check_status "GET /api/proteins/DOES_NOT_EXIST returns 404" "$BASE_URL/api/proteins/DOES_NOT_EXIST" "404"
+
+# --- Proteins: search ---
+check_status "GET /api/proteins with substring filter returns 200" \
+  "$BASE_URL/api/proteins?filter=gene_name~NUP" "200"
 
 echo "=========================================="
 echo "Result: $PASS passed, $FAIL failed"
