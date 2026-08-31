@@ -3,6 +3,7 @@ const { getDb } = require("../lib/db");
 const { buildPagination, buildSort } = require("../lib/queryHelpers");
 const { parseFilter } = require("../lib/queryParser");
 const { compileSearchArg, fieldsToSearchArg, combineSearchArgs } = require("../lib/searchArgCompiler");
+const { ValidationError, NotFoundError } = require("../lib/errors");
 
 // Constants for sortable fields and default sort field
 const SORTABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line"];
@@ -95,6 +96,79 @@ class Complex {
 
     // Return the retrieved complexes along with pagination and sorting information
     return { data: rows, pagination: { ...pageInfo, total }, sort: sortInfo };
+  }
+
+  // ============================================================
+  // Optional CRUD extension (not part of the core read-only requirement,
+  // see README) - demonstrates create/update/delete.
+  // ============================================================
+
+  // complex_id is NOT supplied by the client: SQLite assigns it
+  // automatically (INTEGER PRIMARY KEY without an explicit value -> next
+  // free rowid), avoiding any collision with imported CORUM IDs.
+  static createOne(data) {
+    const db = getDb();
+
+    if (!data || typeof data.complex_name !== "string" || !data.complex_name.trim()) {
+      throw new ValidationError("complex_name is required and must be a non-empty string");
+    }
+
+    const result = db
+      .prepare(
+        `INSERT INTO complex
+          (complex_name, organism, synonyms, cell_line, purification_method, pubmed_id, complex_comment, disease_comment, subunits_comment)
+         VALUES
+          (@complex_name, @organism, @synonyms, @cell_line, @purification_method, @pubmed_id, @complex_comment, @disease_comment, @subunits_comment)`
+      )
+      .run({
+        complex_name: data.complex_name.trim(),
+        organism: data.organism || "Human",
+        synonyms: data.synonyms ?? null,
+        cell_line: data.cell_line ?? null,
+        purification_method: data.purification_method ?? null,
+        pubmed_id: data.pubmed_id ?? null,
+        complex_comment: data.complex_comment ?? null,
+        disease_comment: data.disease_comment ?? null,
+        subunits_comment: data.subunits_comment ?? null,
+      });
+
+    return this.getById(result.lastInsertRowid);
+  }
+
+  // Updates individual fields of an existing complex. Only the columns
+  // listed in allowedFields may be changed (complex_id itself is
+  // intentionally not updatable).
+  static updateOne(id, data) {
+    const db = getDb();
+    const existing = this.getById(id);
+    if (!existing) throw new NotFoundError(`Complex with ID ${id} not found`);
+
+    const allowedFields = [
+      "complex_name", "organism", "synonyms", "cell_line",
+      "purification_method", "pubmed_id", "complex_comment",
+      "disease_comment", "subunits_comment",
+    ];
+    const updates = Object.entries(data || {}).filter(([key]) => allowedFields.includes(key));
+    if (updates.length === 0) {
+      throw new ValidationError(`No valid fields provided to update. Allowed: ${allowedFields.join(", ")}`);
+    }
+
+    const setSql = updates.map(([key]) => `${key} = @${key}`).join(", ");
+    const params = Object.fromEntries(updates);
+    db.prepare(`UPDATE complex SET ${setSql} WHERE complex_id = @complex_id`).run({ ...params, complex_id: id });
+
+    return this.getById(id);
+  }
+
+  // complex_subunit/complex_go_term/complex_funcat_term rows are cleaned up
+  // automatically via the ON DELETE CASCADE constraints in schema.sql.
+  static deleteOne(id) {
+    const db = getDb();
+    const existing = this.getById(id);
+    if (!existing) throw new NotFoundError(`Complex with ID ${id} not found`);
+
+    db.prepare("DELETE FROM complex WHERE complex_id = ?").run(id);
+    return existing;
   }
 }
 

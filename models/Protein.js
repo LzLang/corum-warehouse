@@ -3,6 +3,7 @@ const { getDb } = require("../lib/db");
 const { parseFilter } = require("../lib/queryParser");
 const { compileSearchArg, fieldsToSearchArg, combineSearchArgs } = require("../lib/searchArgCompiler");
 const { buildPagination, buildSort } = require("../lib/queryHelpers");
+const { ValidationError, NotFoundError } = require("../lib/errors");
 
 // Constants for filterable and sortable fields, and the default sort field
 const FILTERABLE_FIELDS = ["uniprot_id", "entrez_id", "gene_name", "protein_name", "organism"];
@@ -78,6 +79,67 @@ class Protein {
 
     // Return the retrieved proteins along with pagination and sorting information
     return { data: rows, pagination: { ...pageInfo, total }, sort: sortInfo };
+  }
+
+  // ============================================================
+  // Optional CRUD extension, analogous to Complex.js.
+  // ============================================================
+
+  // uniprot_id is TEXT PRIMARY KEY (no auto-increment possible) - the
+  // client MUST supply it explicitly, unlike Complex.createOne().
+  static createOne(data) {
+    const db = getDb();
+
+    if (!data || typeof data.uniprot_id !== "string" || !data.uniprot_id.trim()) {
+      throw new ValidationError("uniprot_id is required and must be a non-empty string");
+    }
+    const uniprotId = data.uniprot_id.trim();
+
+    const existing = db.prepare("SELECT 1 FROM protein WHERE uniprot_id = ?").get(uniprotId);
+    if (existing) throw new ValidationError(`Protein with UniProt ID ${uniprotId} already exists`);
+
+    db.prepare(
+      `INSERT INTO protein (uniprot_id, entrez_id, gene_name, gene_syn, protein_name, organism)
+       VALUES (@uniprot_id, @entrez_id, @gene_name, @gene_syn, @protein_name, @organism)`
+    ).run({
+      uniprot_id: uniprotId,
+      entrez_id: data.entrez_id ?? null,
+      gene_name: data.gene_name ?? null,
+      gene_syn: data.gene_syn ?? null,
+      protein_name: data.protein_name ?? null,
+      organism: data.organism ?? null,
+    });
+
+    return this.getById(uniprotId);
+  }
+
+  static updateOne(uniprotId, data) {
+    const db = getDb();
+    const existing = this.getById(uniprotId);
+    if (!existing) throw new NotFoundError(`Protein with UniProt ID ${uniprotId} not found`);
+
+    const allowedFields = ["entrez_id", "gene_name", "gene_syn", "protein_name", "organism"];
+    const updates = Object.entries(data || {}).filter(([key]) => allowedFields.includes(key));
+    if (updates.length === 0) {
+      throw new ValidationError(`No valid fields provided to update. Allowed: ${allowedFields.join(", ")}`);
+    }
+
+    const setSql = updates.map(([key]) => `${key} = @${key}`).join(", ");
+    const params = Object.fromEntries(updates);
+    db.prepare(`UPDATE protein SET ${setSql} WHERE uniprot_id = @uniprot_id`).run({ ...params, uniprot_id: uniprotId });
+
+    return this.getById(uniprotId);
+  }
+
+  // complex_subunit rows are cleaned up automatically via ON DELETE CASCADE -
+  // a deleted protein disappears from all complex subunit lists too.
+  static deleteOne(uniprotId) {
+    const db = getDb();
+    const existing = this.getById(uniprotId);
+    if (!existing) throw new NotFoundError(`Protein with UniProt ID ${uniprotId} not found`);
+
+    db.prepare("DELETE FROM protein WHERE uniprot_id = ?").run(uniprotId);
+    return existing;
   }
 }
 

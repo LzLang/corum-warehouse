@@ -77,4 +77,46 @@ router.get("/:id", (req, res, next) => {
   }
 });
 
+// ============================================================
+// Optional CRUD extension (see README) - POST/PUT/DELETE
+// ============================================================
+
+// POST /api/complexes - create a new complex
+router.post("/", (req, res, next) => {
+  try {
+    const created = Complex.createOne(req.body);
+    res.status(201).json(created);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PUT /api/complexes/:id - update an existing complex
+router.put("/:id", (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: "ID must be an integer" });
+    }
+    const updated = Complex.updateOne(id, req.body);
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /api/complexes/:id - delete a complex
+router.delete("/:id", (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id)) {
+      return res.status(400).json({ error: "ID must be an integer" });
+    }
+    const deleted = Complex.deleteOne(id);
+    res.json({ deleted: true, complex: deleted });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

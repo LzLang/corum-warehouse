@@ -59,7 +59,7 @@ router.get("/:uniprotId", (req, res, next) => {
       if (req.accepts(["json", "html"]) === "html") {
         return res.status(404).send(`<p>Not found. <a href="/api/proteins">Back</a></p>`);
       }
-      return res.status(400).json({ error: "Protein with UniProt ID ${req.params.uniprotId} not found" });
+      return res.status(404).json({ error: `Protein with UniProt ID ${req.params.uniprotId} not found` });
     }
     // Check the Accept header to determine the response format (HTML or JSON)
     if (req.accepts(["json", "html"]) === "html") {
@@ -67,6 +67,37 @@ router.get("/:uniprotId", (req, res, next) => {
     } else {
       res.json(protein);
     }
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ============================================================
+// Optional CRUD extension (see README) - POST/PUT/DELETE
+// ============================================================
+
+router.post("/", (req, res, next) => {
+  try {
+    const created = Protein.createOne(req.body);
+    res.status(201).json(created);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put("/:uniprotId", (req, res, next) => {
+  try {
+    const updated = Protein.updateOne(req.params.uniprotId, req.body);
+    res.json(updated);
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete("/:uniprotId", (req, res, next) => {
+  try {
+    const deleted = Protein.deleteOne(req.params.uniprotId);
+    res.json({ deleted: true, protein: deleted });
   } catch (err) {
     next(err);
   }

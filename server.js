@@ -5,6 +5,7 @@ const complexesRouter = require("./routes/complexes");
 const proteinsRouter = require("./routes/proteins");
 const { QueryParseError } = require("./lib/queryParser");
 const { SearchArgError } = require("./lib/searchArgCompiler");
+const { ValidationError, NotFoundError } = require("./lib/errors");
 
 // Create an Express application
 const app = express();
@@ -34,6 +35,12 @@ app.use((err, req, res, next) => {
   // Handle specific error types and respond with appropriate status codes and messages
   if (err instanceof QueryParseError || err instanceof SearchArgError) {
     return res.status(400).json({ error: "Invalid search query", detail: err.message });
+  }
+  if (err instanceof ValidationError) {
+    return res.status(400).json({ error: "Invalid input", detail: err.message });
+  }
+  if (err instanceof NotFoundError) {
+    return res.status(404).json({ error: err.message });
   }
   console.error(err);
   res.status(500).json({ error: "Internal Server Error" });
