@@ -18,7 +18,7 @@ const router = express.Router();
 // Query Parameters:
 // - filter: a filter expression string (e.g., "organism=Human")
 // - page: the page number for pagination (default is 1)
-// - limit: the number of results per page (default is 10)
+// - limit: the number of results per page (default is 25, max 200)
 // - sortBy: the field to sort by (default is "gene_name")
 // - sortOrder: the order of sorting, either "asc" or "desc" (default is "asc")
 // - search_arg: a JSON string representing the search argument structure
