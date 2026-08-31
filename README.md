@@ -360,7 +360,7 @@ PUT    /api/proteins/:uniprotId  Update a protein
 DELETE /api/proteins/:uniprotId  Delete a protein
 ```
 
-`complex_id` is **not** supplied by the client on `POST /api/complexes` — SQLite assigns it automatically. `uniprot_id` for proteins, by contrast, is the primary key and must be provided by the client.
+`complex_id` is **not** supplied by the client on `POST /api/complexes` — SQLite assigns it automatically as one more than the current maximum `complex_id` (default behavior of `INTEGER PRIMARY KEY` without `AUTOINCREMENT`, not custom logic we wrote or explicitly tested). As long as the highest-ID row in the table isn't deleted in between, this avoids reusing any ID from the imported CORUM dataset; note, however, that IDs *can* be reused after deleting the current highest-ID complex (verified: creating, deleting, then creating again reassigned the exact same ID). `uniprot_id` for proteins, by contrast, is the primary key and must be provided by the client.
 
 ### Via simple HTML forms (`/admin/*`)
 
@@ -386,9 +386,9 @@ Classic `<form>` POST submissions, no JavaScript. Server-side validation still a
 `scripts/validate_seed_data.js` cross-checks the data generated from `allComplexes.txt` against `corum_hs_data_formatted.txt` as an independent second CORUM source. The current results are:
 
 ```
-Complexes in corum_hs_data_formatted.txt: 2357
-  Exact match without synonym resolution: 1952
-  Exact match with synonym resolution:    2056  (+104 newly resolved)
+Complexes in corum_hs_data_formatted.txt: 2,357
+  Exact match without synonym resolution: 1,952
+  Exact match with synonym resolution:    2,056  (+104 newly resolved)
   Still differing (no evidence in the data): 82
   Renumbered (found again via name + gene set): 88
   Truly not found: 131
@@ -409,8 +409,8 @@ The categories account for all 2,357 validation records: 1,952 exact matches + 1
 - **Whitespace in the source itself:** found while testing the ID/name matching above — 24 lines in `corum_hs_data_formatted.txt` have a leading space before the gene name (e.g. `" RPL9"` instead of `"RPL9"`), which made the exact-match comparison report false mismatches. A `.trim()` on read fixed it (`exactMatch` went from 1950 to 1952). Small in isolation, but the kind of thing only caught by testing against real data rather than assuming clean input.
 
 - Differing gene sets are mostly **documented** HGNC renamings (e.g. `MRE11A`→`MRE11`, `TCEB1`/`TCEB2`→`ELOC`/`ELOB` as part of the histone nomenclature reform) — evidenced via the `gene_syn` field in the raw data itself, not assumed from outside knowledge.
-- An initial version of the synonym resolution used a **global** synonym map and made the result worse (212 collisions — e.g. "ARC34" means ARPC2 in one complex's context and MED7 in another). Fix: synonyms are only resolved **within the same complex**, and a gene that's already correct is never overwritten — verified via a checksum (`1952 + 104 = 2056`) and 0 regressions.
-- **Final fallback: case-insensitive comparison.** A handful of remaining mismatches turned out to be pure capitalisation differences (e.g. `"Sap25"` in the formatted file vs. `"SAP25"` in our data, otherwise identical gene sets) — applied only *after* the exact and synonym-based comparisons already failed, never as the first check. Before enabling this, we explicitly verified it couldn't introduce a *new* kind of false match: within the Human subset actually used for validation, no complex contains two genuinely different genes whose names differ only by case (checked across all 3694 Human complexes — the one such case in the full dataset is a Mouse complex with mixed human/mouse orthologue labels, outside the Human subset we compare against, so it never applies here).
+- An initial version of the synonym resolution used a **global** synonym map and made the result worse (212 collisions — e.g. "ARC34" means ARPC2 in one complex's context and MED7 in another). Fix: synonyms are only resolved **within the same complex**, and a gene that's already correct is never overwritten — verified via a checksum (`1,952 + 104 = 2,056`) and 0 regressions.
+- **Final fallback: case-insensitive comparison.** A handful of remaining mismatches turned out to be pure capitalisation differences (e.g. `"Sap25"` in the formatted file vs. `"SAP25"` in our data, otherwise identical gene sets) — applied only *after* the exact and synonym-based comparisons already failed, never as the first check. Before enabling this, we explicitly verified it couldn't introduce a *new* kind of false match: within the Human subset actually used for validation, no complex contains two genuinely different genes whose names differ only by case (checked across all 3,694 Human complexes — the one such case in the full dataset is a Mouse complex with mixed human/mouse orthologue labels, outside the Human subset we compare against, so it never applies here).
 - A genuine data-formatting issue in the provided CORUM export was found and fixed: 251 occurrences of literal `\uXXXX` escape sequences (e.g. `SWI\u2013SNF` instead of the real `SWI–SNF`) instead of actual Unicode characters — likely an artifact of CORUM's export pipeline.
 
 ---
