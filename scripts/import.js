@@ -22,9 +22,9 @@ const fs = require("fs");
 const path = require("path");
 const Database = require("better-sqlite3");
 
-const SCHEMA_FILE = path.join(__dirname, "sql", "schema.sql");
-const SEED_FILE = path.join(__dirname, "sql", "seed.sql");
-const DB_FILE = path.join(__dirname, "db", "corum.db");
+const SCHEMA_FILE = path.join(__dirname, "..", "sql", "schema.sql");
+const SEED_FILE = path.join(__dirname, "..", "sql", "seed.sql");
+const DB_FILE = path.join(__dirname, "..", "db", "corum.db");
 
 function main() {
   // Check if the schema.sql and seed.sql file exists

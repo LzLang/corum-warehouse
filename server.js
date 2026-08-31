@@ -23,7 +23,7 @@ const { DB_PATH } = require("./lib/db");
 // the first request is guaranteed to hit a ready database.
 if (!fs.existsSync(DB_PATH)) {
   console.log("db/corum.db not found - running import automatically ...");
-  require("./import").main();
+  require("./scripts/import").main();
   console.log("Import complete, starting server ...");
 }
 
