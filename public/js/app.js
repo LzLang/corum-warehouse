@@ -161,6 +161,9 @@ async function openProteinDetail(uniprotId, { pushHistory = true } = {}) {
   currentView = { type: "protein", id: uniprotId };
   updateBackButton();
 
+  el2.overlay.hidden = false;
+  el2.detailContent.innerHTML = `<p style="color:var(--text-faint)">Loading…</p>`;
+
   const p = await API.getProtein(uniprotId);
   el2.detailContent.innerHTML = `
     <div class="detail-id">${p.uniprot_id}</div>
