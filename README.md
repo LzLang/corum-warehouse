@@ -1,3 +1,9 @@
+<p align="center">
+  <img src="misc/TH_Logo.png" alt="TH-Logo" width="400"/>
+</p>
+
+---
+
 # CORUM Explorer — Scientific Data Warehouse
 
 A small RESTful data warehouse and web interface for exploring human and animal protein complexes from the [CORUM database](https://mips.helmholtz-muenchen.de/corum/) (Comprehensive Resource of Mammalian protein complexes).
