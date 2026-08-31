@@ -9,7 +9,10 @@ const { ValidationError, NotFoundError } = require("../lib/errors");
 const SORTABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line"];
 const DEFAULT_SORT_FIELD = "complex_id";
 // Constants for filterable fields
-const FILTERABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line", "purification_method", "pubmed_id"];
+const FILTERABLE_FIELDS = [
+  "complex_id", "complex_name", "organism", "cell_line", "purification_method",
+  "pubmed_id", "synonyms", "complex_comment", "disease_comment",
+];
 
 class Complex {
   // Retrieves a complex by its ID from the database, including its subunits, GO terms, and FunCat terms

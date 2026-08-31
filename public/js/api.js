@@ -21,6 +21,7 @@ const API = (() => {
   // Expose methods for searching complexes and retrieving a specific complex by ID
   return {
     searchComplexes: (params) => request("/api/complexes", params),
+    searchProteins: (params) => request("/api/proteins", params),
     getComplex: (id) => request(`/api/complexes/${id}`),
     getProtein: (uniprotId) => request(`/api/proteins/${uniprotId}`),
     subunitDistribution: () => request("/api/stats/subunit-distribution"),

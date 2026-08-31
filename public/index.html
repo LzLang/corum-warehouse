@@ -11,6 +11,10 @@
   <header class="topbar"><h1>CORUM Explorer</h1></header>
   <main class="layout">
     <section class="console">
+      <div class="mode-toggle">
+        <button id="modeComplex" class="mode-toggle__btn active" data-mode="complex">Complexes</button>
+        <button id="modeProtein" class="mode-toggle__btn" data-mode="protein">Proteins</button>
+      </div>
       <input type="text" id="quickSearch" placeholder="Search complex names…" />
       <button id="advancedToggle">Advanced filter</button>
       <input type="text" id="advancedInput" hidden placeholder="organism=Human AND cell_line~HeLa" />

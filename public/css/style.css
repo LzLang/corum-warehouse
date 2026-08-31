@@ -129,6 +129,29 @@ button:active { transform: translateY(1px); }
 }
 #searchBtn:hover { box-shadow: var(--shadow-glow); }
 
+.mode-toggle { display: flex; gap: 6px; }
+.mode-toggle__btn {
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  padding: 8px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+.mode-toggle__btn.active {
+  background: var(--accent-cyan-dim);
+  border-color: var(--accent-cyan);
+  color: #06110f;
+  font-weight: 600;
+}
+.card__subtitle {
+  font-weight: 400;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
 /* ---------- Results ---------- */
 #resultsMeta {
   font-family: var(--font-mono);

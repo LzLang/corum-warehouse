@@ -6,7 +6,7 @@ const { buildPagination, buildSort } = require("../lib/queryHelpers");
 const { ValidationError, NotFoundError } = require("../lib/errors");
 
 // Constants for filterable and sortable fields, and the default sort field
-const FILTERABLE_FIELDS = ["uniprot_id", "entrez_id", "gene_name", "protein_name", "organism"];
+const FILTERABLE_FIELDS = ["uniprot_id", "entrez_id", "gene_name", "gene_syn", "protein_name", "organism"];
 const SORTABLE_FIELDS = ["uniprot_id", "gene_name", "protein_name"];
 const DEFAULT_SORT_FIELD = "gene_name";
 

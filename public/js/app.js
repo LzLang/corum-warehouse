@@ -1,11 +1,26 @@
 // public/js/app.js
 // This script handles the client-side logic for searching and displaying protein complexes
 const state = {
+  mode: "complex", // "complex" | "protein"
   quickSearch: "",
   page: 1,
   limit: 12,
   sortBy: "complex_name",
   sortOrder: "asc",
+};
+
+// Sorting options vary depending on the mode (Complex and Protein have
+// different SORTABLE_FIELDS in their respective models).
+const SORT_OPTIONS = {
+  complex: [
+    { value: "complex_name", label: "Name" },
+    { value: "complex_id", label: "ID" },
+  ],
+  protein: [
+    { value: "gene_name", label: "Gene name" },
+    { value: "uniprot_id", label: "UniProt ID" },
+    { value: "protein_name", label: "Protein name" },
+  ],
 };
 
 // Select DOM elements for quick search input, search button, results grid, and results metadata
@@ -17,6 +32,8 @@ const el = {
   pagination: document.getElementById("pagination"),
   sortBy: document.getElementById("sortBy"),
   sortOrder: document.getElementById("sortOrder"),
+  modeComplex: document.getElementById("modeComplex"),
+  modeProtein: document.getElementById("modeProtein"),
 };
 // Select DOM elements for the detail overlay, backdrop, close button, and content area
 const el2 = {
@@ -42,14 +59,16 @@ async function runSearch() {
   const advancedFilter = el3.advancedInput.value.trim();
   const clauses = [];
 
+  const quickField = state.mode === "complex" ? "complex_name" : "gene_name";
   if (quickFilter) {
-    clauses.push(`complex_name~'${quickFilter.replace(/'/g, "\\'")}'`);
+    clauses.push(`${quickField}~'${quickFilter.replace(/'/g, "\\'")}'`);
   }
   if (advancedFilter) {
     clauses.push(advancedFilter.replace(/'/g, "\\'"));
   }
 
-  const result = await API.searchComplexes({
+  const searchFn = state.mode === "complex" ? API.searchComplexes : API.searchProteins;
+  const result = await searchFn({
     simpleParams: undefined,
     filter: clauses.length ? clauses.join(" AND ") : undefined,
     page: state.page,
@@ -234,6 +253,28 @@ async function renderPlots() {
   });
 }
 
+function setMode(mode) {
+  state.mode = mode;
+  state.page = 1;
+  state.quickSearch = "";
+  el.quickSearch.value = "";
+  el3.advancedInput.value = "";
+
+  el.modeComplex.classList.toggle("active", mode === "complex");
+  el.modeProtein.classList.toggle("active", mode === "protein");
+  el.quickSearch.placeholder = mode === "complex" ? "Search complex names…" : "Search gene names…";
+  el3.advancedInput.placeholder = mode === "complex" ? "organism=Human AND cell_line~HeLa" : "gene_syn~MRE11A";
+
+  const opts = SORT_OPTIONS[mode];
+  el.sortBy.innerHTML = opts.map(o => `<option value="${o.value}">${o.label}</option>`).join("");
+  state.sortBy = opts[0].value;
+
+  runSearch();
+}
+
+el.modeComplex.addEventListener("click", () => setMode("complex"));
+el.modeProtein.addEventListener("click", () => setMode("protein"));
+
 // Function to update the visibility of the "Back" button in the overlay based on the navigation history
 function updateBackButton() {
   el2.overlayBack.hidden = overlayHistory.length === 0;
@@ -277,12 +318,28 @@ function renderPagination({ page, totalPages }) {
 // result: an object containing the search results and pagination information
 function renderResults({ data, pagination }) {
   el.resultsMeta.textContent = `${pagination.total} results`;
-  el.resultsGrid.innerHTML = data
-    .map((c) => `<div class="card" data-id="${c.complex_id}">${c.complex_name}</div>`)
-    .join("");
-  el.resultsGrid.querySelectorAll("[data-id]").forEach((card) => {
-    card.addEventListener("click", () => openComplexDetail(card.dataset.id));
-  });
+
+  if (state.mode === "complex") {
+    el.resultsGrid.innerHTML = data
+      .map((c) => `<div class="card" data-id="${c.complex_id}">${c.complex_name}</div>`)
+      .join("");
+    el.resultsGrid.querySelectorAll("[data-id]").forEach((card) => {
+      card.addEventListener("click", () => openComplexDetail(card.dataset.id));
+    });
+  } else {
+    el.resultsGrid.innerHTML = data
+      .map((p) => `
+        <div class="card" data-id="${p.uniprot_id}">
+          ${p.gene_name || p.uniprot_id}
+          ${p.protein_name ? `<div class="card__subtitle">${p.protein_name}</div>` : ""}
+        </div>
+      `)
+      .join("");
+    el.resultsGrid.querySelectorAll("[data-id]").forEach((card) => {
+      card.addEventListener("click", () => openProteinDetail(card.dataset.id));
+    });
+  }
+
   renderPagination({ ...pagination, totalPages: Math.ceil(pagination.total / pagination.limit) });
 }
 
