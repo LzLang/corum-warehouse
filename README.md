@@ -328,11 +328,16 @@ Two simultaneously functional web interfaces are provided:
 
 Available at `/`. Features:
 - **Complexes / Proteins** toggle — searches `/api/complexes` or `/api/proteins` depending on mode, with matching sort fields 
-- Quick search + "Advanced filter" (our own string syntax, see above)
+- Quick search + "Advanced filter" (our own string syntax, see above) — accepts any field from `FILTERABLE_FIELDS`, including ones without a dedicated form input (e.g. `purification_method~immunoprecipitation`)
 - Hub-and-spoke diagram per complex: central node = complex, satellite nodes = subunits, clickable → protein detail. For complexes with more   than 16 subunits, a complete, scrollable text list is also shown (the diagram alone would be unreadable for, e.g., 129 subunits — the largest complex in the data)
 - Detail overlay with an in-memory navigation history (back button between complex and protein views)
 - External links: PubMed, original CORUM entry, UniProt, NCBI Gene, AmiGO (GO terms)
 - Pagination, sorting
+
+**Filter Options:**
+| Complex fields | Protein fields |
+|---|---|
+| `complex_id`, `complex_name`, `organism`, `cell_line`, `purification_method`, `pubmed_id`, `synonyms`, `complex_comment`, `disease_comment`, `subunits_comment` | `uniprot_id`, `entrez_id`, `gene_name`, `gene_syn`, `protein_name`, `organism` |
 
 ### 2) Server-rendered views (`views/*.ejs`, no JavaScript)
 
