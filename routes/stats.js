@@ -60,4 +60,56 @@ router.get("/organism-distribution", (req, res, next) => {
   }
 });
 
+router.get("/go-term-frequency", (req, res, next) => {
+  try {
+    const db = getDb();
+    const limit = Math.min(parseInt(req.query.limit, 10) || 10, 50);
+
+    const rows = db
+      .prepare(
+        `SELECT
+           gt.go_id,
+           gt.description,
+           COUNT(DISTINCT cgt.complex_id) AS complex_count
+         FROM complex_go_term cgt
+         JOIN go_term gt ON gt.go_id = cgt.go_id
+         WHERE gt.description IS NOT NULL
+         GROUP BY gt.go_id
+         ORDER BY complex_count DESC
+         LIMIT ?`
+      )
+      .all(limit);
+
+    res.json({ data: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get("/funcat-term-frequency", (req, res, next) => {
+  try {
+    const db = getDb();
+    const limit = Math.min(parseInt(req.query.limit, 10) || 10, 50);
+
+    const rows = db
+      .prepare(
+        `SELECT
+           ft.funcat_id,
+           ft.description,
+           COUNT(DISTINCT cft.complex_id) AS complex_count
+         FROM complex_funcat_term cft
+         JOIN funcat_term ft ON ft.funcat_id = cft.funcat_id
+         WHERE ft.description IS NOT NULL
+         GROUP BY ft.funcat_id
+         ORDER BY complex_count DESC
+         LIMIT ?`
+      )
+      .all(limit);
+
+    res.json({ data: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

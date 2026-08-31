@@ -129,10 +129,12 @@ async function openProteinDetail(uniprotId) {
 
 // Function to render the subunit distribution and top reused proteins charts using Chart.js
 async function renderPlots() {
-  const [dist, top, orgs] = await Promise.all([
+  const [dist, top, orgs, goFreq, funcatFreq] = await Promise.all([
     API.subunitDistribution(),
     API.topReusedProteins(10),
-    API.organismDistribution()
+    API.organismDistribution(),
+    API.goTermFrequency(10),
+    API.funcatTermFrequency(10)
   ]);
   new Chart(document.getElementById("sizeChart"), {
     type: "bar",
@@ -150,8 +152,45 @@ async function renderPlots() {
     },
     options: { plugins: { legend: { display: false } }, scales: { y: { type: "logarithmic" } } },
   });
+  new Chart(document.getElementById("goChart"), {
+    type: "bar",
+    data: {
+      labels: goFreq.data.map(d => truncateLabel(d.description)),
+      datasets: [{ data: goFreq.data.map(d => d.complex_count), backgroundColor: "#d15fb0" }],
+    },
+    options: {
+      indexAxis: "y",
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { title: (items) => goFreq.data[items[0].dataIndex].description } },
+      },
+      scales: { x: { title: { display: true, text: "Number of complexes" } } },
+    },
+  });
+  new Chart(document.getElementById("funcatChart"), {
+    type: "bar",
+    data: {
+      labels: funcatFreq.data.map(d => truncateLabel(d.description)),
+      datasets: [{ data: funcatFreq.data.map(d => d.complex_count), backgroundColor: "#45e0c5" }],
+    },
+    options: {
+      indexAxis: "y",
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { title: (items) => funcatFreq.data[items[0].dataIndex].description } },
+      },
+      scales: { x: { title: { display: true, text: "Number of complexes" } } },
+    },
+  });
 }
 
+// Function to truncate a label to a maximum length, adding an ellipsis if it exceeds that length
+// text: the label text to truncate
+// max: the maximum length of the label (default: 28 characters)
+// Returns the truncated label with an ellipsis if it exceeds the maximum length
+function truncateLabel(text, max = 28) {
+  return text.length > max ? text.slice(0, max - 1) + "…" : text;
+}
 
 // Function to render pagination controls based on the current page and total pages
 // page: the current page number

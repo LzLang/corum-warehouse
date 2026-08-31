@@ -26,6 +26,7 @@ const API = (() => {
     subunitDistribution: () => request("/api/stats/subunit-distribution"),
     topReusedProteins: (limit) => request("/api/stats/top-reused-proteins", { limit }),
     organismDistribution: () => request("/api/stats/organism-distribution"),
-
+    goTermFrequency: (limit) => request("/api/stats/go-term-frequency", { limit }),
+    funcatTermFrequency: (limit) => request("/api/stats/funcat-term-frequency", { limit }),
   };
 })();
