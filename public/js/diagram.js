@@ -29,12 +29,15 @@ function renderComplexDiagram(subunits, { size = 260 } = {}) {
     `);
   });
 
-  const overflowLabel = overflow > 0
-    ? `<text x="${center}" y="${size - 6}" class="diagram-overflow" text-anchor="middle">+${overflow} other subunits</text>`
-    : "";
+  const overflowPadding = overflow > 0 ? 26 : 0;
+  const svgHeight = size + overflowPadding;
+  const overflowLabel =
+    overflow > 0
+      ? `<text x="${center}" y="${size + 16}" class="diagram-overflow" text-anchor="middle">+${overflow} other subunits</text>`
+      : "";
 
   return `
-    <svg viewBox="0 0 ${size} ${size}" class="diagram" role="img" aria-label="Subunit network of the complex">
+    <svg viewBox="0 0 ${size} ${svgHeight}" class="diagram" role="img" aria-label="Subunit network of the complex">
       <defs>
         <filter id="glow" x="-60%" y="-60%" width="220%" height="220%">
           <feGaussianBlur stdDeviation="4" result="blur" />
