@@ -23,6 +23,7 @@ const el2 = {
   overlay: document.getElementById("detailOverlay"),
   overlayBackdrop: document.getElementById("overlayBackdrop"),
   overlayClose: document.getElementById("overlayClose"),
+  overlayBack: document.getElementById("overlayBack"),
   detailContent: document.getElementById("detailContent"),
 };
 const el3 = { 
@@ -30,6 +31,10 @@ const el3 = {
     advancedInput: document.getElementById("advancedInput")
 };
 el3.advancedToggle.addEventListener("click", () => { el3.advancedInput.hidden = !el3.advancedInput.hidden; });
+
+// Small In-Memory-Navigation history
+const overlayHistory = [];
+let currentView = null; // { type: "complex"|"protein", id }
 
 // Function to run a search for complexes based on the current state (quick search term, page, and limit)
 async function runSearch() {
@@ -56,7 +61,14 @@ async function runSearch() {
 }
 
 // Function to open the detail overlay for a specific complex by its ID
-async function openComplexDetail(id) {
+// id: the ID of the complex to display
+// options: an object with optional parameters (pushHistory: boolean) to control history behavior
+async function openComplexDetail(id, { pushHistory = true } = {}) {
+  // If pushHistory is true, push the current view onto the history stack before navigating to the new complex detail view
+  if (pushHistory && currentView) overlayHistory.push(currentView);
+  currentView = { type: "complex", id };
+  updateBackButton();
+
   el2.overlay.hidden = false;
   el2.detailContent.innerHTML = `<p style="color:var(--text-faint)">Loading…</p>`;
 
@@ -68,7 +80,7 @@ async function openComplexDetail(id) {
   const funcatTags = c.funcatTerms.map(f => `<li title="${f.funcat_id}">${f.description || f.funcat_id}</li>`).join("");
 
   el2.detailContent.innerHTML = `
-    <div style="font-family:var(--font-mono);color:var(--text-faint);font-size:0.8rem">Complex ID ${c.complex_id}</div>
+    <div class="detail-id">Complex ID ${c.complex_id}</div>
     <h2>${c.complex_name}</h2>
 
     <div id="diagramSlot"></div>
@@ -109,15 +121,30 @@ async function openComplexDetail(id) {
   });
 }
 // Add event listeners to close the overlay when the close button or backdrop is clicked
-el2.overlayClose.addEventListener("click", () => (el2.overlay.hidden = true));
-el2.overlayBackdrop.addEventListener("click", () => (el2.overlay.hidden = true));
+el2.overlayClose.addEventListener("click", () => {
+  el2.overlay.hidden = true;
+  overlayHistory.length = 0;
+  currentView = null;
+});
+el2.overlayBackdrop.addEventListener("click", () => {
+  el2.overlay.hidden = true;
+  overlayHistory.length = 0;
+  currentView = null;
+});
 
 
 // Function to open the detail overlay for a specific protein by its UniProt ID
-async function openProteinDetail(uniprotId) {
+// uniprotId: the UniProt ID of the protein to display
+// options: an object with optional parameters (pushHistory: boolean) to control history behavior
+async function openProteinDetail(uniprotId, { pushHistory = true } = {}) {
+  // If pushHistory is true, push the current view onto the history stack before navigating to the new protein detail view
+  if (pushHistory && currentView) overlayHistory.push(currentView);
+  currentView = { type: "protein", id: uniprotId };
+  updateBackButton();
+
   const p = await API.getProtein(uniprotId);
   el2.detailContent.innerHTML = `
-    <div style="font-family:var(--font-mono);color:var(--text-faint);font-size:0.8rem">${p.uniprot_id}</div>
+    <div class="detail-id">${p.uniprot_id}</div>
     <h2>${p.gene_name || p.uniprot_id}</h2>
     <p>${p.protein_name || ""}</p>
     <p>
@@ -196,6 +223,22 @@ async function renderPlots() {
     },
   });
 }
+
+// Function to update the visibility of the "Back" button in the overlay based on the navigation history
+function updateBackButton() {
+  el2.overlayBack.hidden = overlayHistory.length === 0;
+}
+
+// Function to handle the "Back" button click in the overlay, navigating to the previous view in the history
+function goBack() {
+  const prev = overlayHistory.pop();
+  if (!prev) return;
+  if (prev.type === "complex") openComplexDetail(prev.id, { pushHistory: false });
+  else openProteinDetail(prev.id, { pushHistory: false });
+  updateBackButton();
+}
+el2.overlayBack.addEventListener("click", goBack);
+
 
 // Function to truncate a label to a maximum length, adding an ellipsis if it exceeds that length
 // text: the label text to truncate

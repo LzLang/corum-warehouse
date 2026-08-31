@@ -214,6 +214,14 @@ button:active { transform: translateY(1px); }
   padding: 0;
   border-radius: 6px;
 }
+.detail-id {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+#detailContent {
+  margin-top: 34px;
+}
 #detailContent h2 { font-size: 1.25rem; margin: 4px 40px 12px 0; }
 #detailContent ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 #detailContent li {
@@ -227,6 +235,21 @@ button:active { transform: translateY(1px); }
   color: var(--accent-cyan);
 }
 #detailContent li:hover { background: rgba(69, 224, 197, 0.08); }
+
+
+#overlayBack {
+  position: absolute;
+  top: 18px;
+  left: 28px;
+  background: transparent;
+  border: none;
+  color: var(--accent-cyan);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+#overlayBack:hover { text-decoration: underline; }
 
 .publication-link { color: var(--accent-amber); }
 
