@@ -3,18 +3,18 @@ const express = require("express");
 const path = require("path");
 const fs = require("fs");
 // Import the routers for handling complex-related routes
-const complexesRouter = require("./routes/complexes");
+const complexesRouter = require("../routes/complexes");
 // Import the routers for handling protein-related routes
-const proteinsRouter = require("./routes/proteins");
+const proteinsRouter = require("../routes/proteins");
 // Import the stats router for handling statistics-related routes
-const statsRouter = require("./routes/stats");
+const statsRouter = require("../routes/stats");
 // Import the admin router for handling admin-related routes
-const adminRouter = require("./routes/admin");
+const adminRouter = require("../routes/admin");
 // Import custom error classes for handling specific error scenarios
-const { QueryParseError } = require("./lib/queryParser");
-const { SearchArgError } = require("./lib/searchArgCompiler");
-const { ValidationError, NotFoundError } = require("./lib/errors");
-const { DB_PATH } = require("./lib/db");
+const { QueryParseError } = require("../lib/queryParser");
+const { SearchArgError } = require("../lib/searchArgCompiler");
+const { ValidationError, NotFoundError } = require("../lib/errors");
+const { DB_PATH } = require("../lib/db");
 
 // db/corum.db is a generated artifact (see .gitignore) - doesn't exist yet
 // after a fresh git clone. Instead of forcing the user to manually run
@@ -23,7 +23,7 @@ const { DB_PATH } = require("./lib/db");
 // the first request is guaranteed to hit a ready database.
 if (!fs.existsSync(DB_PATH)) {
   console.log("db/corum.db not found - running import automatically ...");
-  require("./scripts/import").main();
+  require("./import").main();
   console.log("Import complete, starting server ...");
 }
 
