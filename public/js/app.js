@@ -62,7 +62,9 @@ async function openComplexDetail(id) {
 
   const c = await API.getComplex(id);
 
-  const goTags = c.goTerms.map(g => `<li title="${g.go_id}">${g.description || g.go_id}</li>`).join("");
+  const goTags = c.goTerms.map(g =>
+    `<li><a href="https://amigo.geneontology.org/amigo/term/${g.go_id}" target="_blank" rel="noopener" title="${g.go_id}">${g.description || g.go_id}</a></li>`
+  ).join("");
   const funcatTags = c.funcatTerms.map(f => `<li title="${f.funcat_id}">${f.description || f.funcat_id}</li>`).join("");
 
   el2.detailContent.innerHTML = `
@@ -77,7 +79,9 @@ async function openComplexDetail(id) {
       ${c.cell_line ? `<p><strong>Cell line:</strong> ${c.cell_line}</p>` : ""}
       <p><strong>Method:</strong> ${c.purification_method}</p>
       ${c.synonyms ? `<p><strong>Synonyms:</strong> ${c.synonyms}</p>` : ""}
-      <p><strong>Publication:</strong> <a class="publication-link" href="https://pubmed.ncbi.nlm.nih.gov/${c.pubmed_id}" target="_blank" rel="noopener">PMID ${c.pubmed_id}</a></p>
+      <p><strong>Publication:</strong>
+        <a class="publication-link" href="https://pubmed.ncbi.nlm.nih.gov/${c.pubmed_id}" target="_blank" rel="noopener">PMID ${c.pubmed_id}</a>
+        · <a class="publication-link" href="https://mips.helmholtz-muenchen.de/corum/?complex_id=${c.complex_id}" target="_blank" rel="noopener">Original CORUM entry</a></p>
     </div>
 
     ${c.complex_comment ? `<div class="detail-section"><h4>Description</h4><p>${c.complex_comment}</p></div>` : ""}
@@ -108,11 +112,17 @@ el2.overlayBackdrop.addEventListener("click", () => (el2.overlay.hidden = true))
 async function openProteinDetail(uniprotId) {
   const p = await API.getProtein(uniprotId);
   el2.detailContent.innerHTML = `
+    <div style="font-family:var(--font-mono);color:var(--text-faint);font-size:0.8rem">${p.uniprot_id}</div>
     <h2>${p.gene_name || p.uniprot_id}</h2>
+    <p>${p.protein_name || ""}</p>
+    <p>
+      <a class="publication-link" href="https://www.uniprot.org/uniprotkb/${p.uniprot_id}" target="_blank" rel="noopener">UniProt-Entry</a>
+      ${p.entrez_id ? ` · <a class="publication-link" href="https://www.ncbi.nlm.nih.gov/gene/${p.entrez_id}" target="_blank" rel="noopener">NCBI Gene</a>` : ""}
+    </p>
     <p>Occurs in ${p.complexes.length} complex(s)</p>
-    <ul>${p.complexes.map((c) => `<li data-complex="${c.complex_id}">${c.complex_name}</li>`).join("")}</ul>
+    <ul class="tag-list">${p.complexes.map((c) => `<li data-complex="${c.complex_id}">${c.complex_name}</li>`).join("")}</ul>
   `;
-  el2.detailContent.querySelectorAll("[data-complex]").forEach((li) => {
+  document.querySelectorAll("#detailContent [data-complex]").forEach(li => {
     li.addEventListener("click", () => openComplexDetail(li.dataset.complex));
   });
 }
