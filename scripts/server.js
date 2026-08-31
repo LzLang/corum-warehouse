@@ -36,13 +36,13 @@ const PORT = process.env.PORT || 3000;
 
 // Set up the view engine and views directory for rendering templates
 app.set("view engine", "ejs");
-app.set("views", path.join(__dirname, "views"));
+app.set("views", path.join(__dirname, "..", "views"));
 
 // Middleware to parse JSON and URL-encoded request bodies
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 // Serve static files from the "public" directory
-app.use(express.static(path.join(__dirname, "public")));
+app.use(express.static(path.join(__dirname, "..", "public")));
 // Use the complexes router for handling requests to /api/complexes
 app.use("/api/complexes", complexesRouter);
 // Use the proteins router for handling requests to /api/proteins
