@@ -298,10 +298,15 @@ button:active { transform: translateY(1px); }
   border-radius: 4px; padding: 3px 8px; color: var(--text-muted);
 }
 .tag-list a { color: inherit; text-decoration: none; }
-.diagram-node__label { font-family: var(--font-mono); font-size: 8.5px; fill: var(--text-muted); }
-.diagram-node:hover .diagram-node__circle { fill: var(--accent-cyan-dim); stroke: var(--accent-cyan); }
+.diagram-node__label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  fill: var(--text-muted);
+}
 .diagram-node:hover .diagram-node__label { fill: var(--accent-cyan); }
-.diagram-overflow { font-family: var(--font-mono); font-size: 9px; fill: var(--text-faint); }
+.diagram-overflow { font-family: var(--font-mono); font-size: 10px; fill: var(--text-muted); }
+.diagram-node:hover .diagram-node__circle { fill: var(--accent-cyan-dim); stroke: var(--accent-cyan); }
 
 .method-list {
   list-style: none;
