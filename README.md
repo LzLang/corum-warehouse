@@ -54,7 +54,7 @@ The dataset contains 5,280 protein complexes from 10 organisms, including 3,694 
 
 ## Setup & Running
 
-Requires Node.js (tested with v22).
+Requires Node.js 22 or newer (tested with v22).
 
 ```bash
 git clone https://github.com/LzLang/corum-warehouse.git
