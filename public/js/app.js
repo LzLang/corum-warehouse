@@ -146,14 +146,24 @@ async function openProteinDetail(uniprotId, { pushHistory = true } = {}) {
   el2.detailContent.innerHTML = `
     <div class="detail-id">${p.uniprot_id}</div>
     <h2>${p.gene_name || p.uniprot_id}</h2>
-    <p>${p.protein_name || ""}</p>
-    <p>
-      <a class="publication-link" href="https://www.uniprot.org/uniprotkb/${p.uniprot_id}" target="_blank" rel="noopener">UniProt-Entry</a>
-      ${p.entrez_id ? ` · <a class="publication-link" href="https://www.ncbi.nlm.nih.gov/gene/${p.entrez_id}" target="_blank" rel="noopener">NCBI Gene</a>` : ""}
-    </p>
-    <p>Occurs in ${p.complexes.length} complex(s)</p>
-    <ul class="tag-list">${p.complexes.map((c) => `<li data-complex="${c.complex_id}">${c.complex_name}</li>`).join("")}</ul>
+
+    <div class="detail-section">
+      <h4>Details</h4>
+      <p><strong>Protein:</strong> ${p.protein_name || "—"}</p>
+      ${p.organism ? `<p><strong>Organism:</strong> ${p.organism}</p>` : ""}
+      ${p.gene_syn ? `<p><strong>Synonyms:</strong> ${p.gene_syn}</p>` : ""}
+      <p>
+        <a class="publication-link" href="https://www.uniprot.org/uniprotkb/${p.uniprot_id}" target="_blank" rel="noopener">UniProt entry</a>
+        ${p.entrez_id ? ` · <a class="publication-link" href="https://www.ncbi.nlm.nih.gov/gene/${p.entrez_id}" target="_blank" rel="noopener">NCBI entry</a>` : ""}
+      </p>
+    </div>
+
+    <div class="detail-section">
+      <h4>Occurs in ${p.complexes.length} complex(es)</h4>
+      <ul class="tag-list">${p.complexes.map(c => `<li data-complex="${c.complex_id}">${c.complex_name}</li>`).join("")}</ul>
+    </div>
   `;
+
   document.querySelectorAll("#detailContent [data-complex]").forEach(li => {
     li.addEventListener("click", () => openComplexDetail(li.dataset.complex));
   });
