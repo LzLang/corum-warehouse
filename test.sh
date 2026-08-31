@@ -153,6 +153,16 @@ check_search_arg "search_arg with invalid field returns 400" \
 check_search_arg "GET without search_arg still returns 200 (as in the course example)" \
   "$BASE_URL/api/complexes" '{}' "200"
 
+# --- Simple field parameters (classic HTML <form method="get">, no JS) ---
+check_status "GET /api/complexes?organism=Human (classic form field) returns 200" \
+  "$BASE_URL/api/complexes?organism=Human" "200"
+check_status "GET /api/complexes?organism=Human&cell_line=HeLa (multiple fields, implicit AND) returns 200" \
+  "$BASE_URL/api/complexes?organism=Human&cell_line=HeLa" "200"
+check_contains "Server-rendered HTML view contains the <form> element" \
+  "$BASE_URL/api/complexes" "<form action=\"/api/complexes\"" "text/html"
+check_contains "Form values are retained in the field after search (sticky form)" \
+  "$BASE_URL/api/complexes?organism=Human" 'name="organism" value="Human"' "text/html"
+
 echo "=========================================="
 echo "Result: $PASS passed, $FAIL failed"
 
