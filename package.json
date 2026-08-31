@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "node scripts/server.js",
+    "import": "node scripts/import.js",
     "test": "bash scripts/test.sh"
   },
   "repository": {
