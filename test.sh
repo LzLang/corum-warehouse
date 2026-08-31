@@ -102,6 +102,18 @@ check_status "GET /api/proteins/DOES_NOT_EXIST returns 404" "$BASE_URL/api/prote
 check_status "GET /api/proteins with substring filter returns 200" \
   "$BASE_URL/api/proteins?filter=gene_name~NUP" "200"
 
+  # --- Content negotiation (Accept header controls JSON vs. server-rendered HTML) ---
+check_status "GET /api/complexes/1 with Accept: text/html returns 200" \
+  "$BASE_URL/api/complexes/1" "200" "text/html"
+check_contains "GET /api/complexes/1 with Accept: text/html returns real HTML" \
+  "$BASE_URL/api/complexes/1" "<!DOCTYPE html>" "text/html"
+check_status "GET /api/complexes with Accept: text/html returns 200 (list view)" \
+  "$BASE_URL/api/complexes?limit=5" "200" "text/html"
+check_status "GET /api/proteins/P41182 with Accept: text/html returns 200" \
+  "$BASE_URL/api/proteins/P41182" "200" "text/html"
+check_status "GET /api/complexes/999999 with Accept: text/html still returns 404" \
+  "$BASE_URL/api/complexes/999999" "404" "text/html"
+
 echo "=========================================="
 echo "Result: $PASS passed, $FAIL failed"
 
