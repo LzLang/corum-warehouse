@@ -13,7 +13,9 @@
 <body>
   <h1>Proteins</h1>
   <form action="/api/proteins" method="get">
+    <label>UniProt-ID: <input type="text" name="uniprot_id" value="<%= query.uniprot_id || '' %>" /></label>
     <label>Gene name: <input type="text" name="gene_name" value="<%= query.gene_name || '' %>" /></label>
+    <label>Protein name: <input type="text" name="protein_name" value="<%= query.protein_name || '' %>" /></label>
     <label>Organism: <input type="text" name="organism" value="<%= query.organism || '' %>" /></label>
     <button type="submit">Search</button>
   </form>

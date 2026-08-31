@@ -13,6 +13,7 @@
 <body>
   <h1>Protein complexes</h1>
   <form action="/api/complexes" method="get">
+    <label>Name: <input type="text" name="complex_name" value="<%= query.complex_name || '' %>" /></label>
     <label>Organism: <input type="text" name="organism" value="<%= query.organism || '' %>" /></label>
     <label>Cell line: <input type="text" name="cell_line" value="<%= query.cell_line || '' %>" /></label>
     <button type="submit">Search</button>
