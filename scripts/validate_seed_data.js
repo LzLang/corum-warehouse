@@ -1,9 +1,30 @@
 // scripts/validate_seed_data.js
 //
-// Coming soon: Validate the seed data in corum.db against the original CORUM data file
+// Uses material/corum_hs_data_formatted.txt as an INDEPENDENT verification source to
+// cross-check the data generated from allComplexes.txt in corum.db.
 //
-// To run: node scripts/validate_seed_data.js
+// Why not import it as a primary source as well? corum_hs_data_formatted.txt
+// is already in a pre-processed long format (only id, complex_name, GeneID)
+// for 2,357 human complexes – a mere subset of what we derive more comprehensively from
+// allComplexes.txt (including UniProt IDs, GO-/
+// FunCat terms, publications, etc.). Importing it separately into the schema
+// would duplicate exactly the same facts. Instead,
+// we are actively using it here as a second, independent CORUM source for
+// data quality assurance.
+//
+// IMPORTANT: the ‘id’ column in corum_hs_data_formatted.txt is NOT a genuine
+// CORUM ComplexID (we only realised this during validation: id=33 is labelled
+// as ‘Prefoldin’ there, whilst the genuine CORUM ComplexID for ‘Prefoldin
+// complex’ is 112). The file presumably originates from a different
+// CORUM version with its own, filtered numbering scheme (only complexes
+// with complete Entrez gene assignments; hence only 2,357 instead of the
+// 3,684+ complexes in our main source). We therefore match using the
+// complex name (with or without the “complex” suffix) and then check for
+// gene set overlap, rather than relying on the ID.
+//
+// Command: node scripts/validate_seed_data.js
 // Prerequisite: corum.db must already exist (node import.js).
+
 
 
 // ------------------------------------------------------------
@@ -16,7 +37,7 @@ const Database = require("better-sqlite3");
 // Path to the formatted CORUM data file (corum_hs_data_formatted.txt)
 const FORMATTED_FILE = path.join(__dirname, "..", "material", "corum_hs_data_formatted.txt");
 // Path to the SQLite database file (corum.db)
-const DB_FILE = path.join(__dirname, "..", "corum.db");
+const DB_FILE = path.join(__dirname, "..", "db", "corum.db");
 
 
 // ------------------------------------------------------------

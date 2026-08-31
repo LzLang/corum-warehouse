@@ -1,6 +1,7 @@
 // server.js
 const express = require("express");
 const path = require("path");
+const fs = require("fs");
 // Import the routers for handling complex-related routes
 const complexesRouter = require("./routes/complexes");
 // Import the routers for handling protein-related routes
@@ -13,6 +14,18 @@ const adminRouter = require("./routes/admin");
 const { QueryParseError } = require("./lib/queryParser");
 const { SearchArgError } = require("./lib/searchArgCompiler");
 const { ValidationError, NotFoundError } = require("./lib/errors");
+const { DB_PATH } = require("./lib/db");
+
+// db/corum.db is a generated artifact (see .gitignore) - doesn't exist yet
+// after a fresh git clone. Instead of forcing the user to manually run
+// 'node import.js' first, the server does it automatically on startup.
+// Runs synchronously (blocks briefly before the actual server start) so
+// the first request is guaranteed to hit a ready database.
+if (!fs.existsSync(DB_PATH)) {
+  console.log("db/corum.db not found - running import automatically ...");
+  require("./import").main();
+  console.log("Import complete, starting server ...");
+}
 
 // Create an Express application
 const app = express();
