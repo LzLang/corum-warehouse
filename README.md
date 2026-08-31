@@ -25,6 +25,7 @@ The dataset contains 5,280 protein complexes from 10 organisms, including 3,694 
 | **5** | scientific visualizations |
 | **2** | primary REST resources — complexes and protein |
 
+<br>
 
 > **AI assistance:** This project was developed with assistance from Claude (Anthropic; Model: Sonnet 5), both during architectural planning and implementation. All generated or suggested code was run and tested individually. The [AI Assistance](#ai-assistance) describes how AI was used in the project.
 
