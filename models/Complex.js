@@ -10,8 +10,16 @@ const SORTABLE_FIELDS = ["complex_id", "complex_name", "organism", "cell_line"];
 const DEFAULT_SORT_FIELD = "complex_id";
 // Constants for filterable fields
 const FILTERABLE_FIELDS = [
-  "complex_id", "complex_name", "organism", "cell_line", "purification_method",
-  "pubmed_id", "synonyms", "complex_comment", "disease_comment",
+  "complex_id",
+  "complex_name",
+  "organism",
+  "cell_line",
+  "purification_method",
+  "pubmed_id",
+  "synonyms",
+  "complex_comment",
+  "disease_comment",
+  "subunits_comment",
 ];
 
 class Complex {
