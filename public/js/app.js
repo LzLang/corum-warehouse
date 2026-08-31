@@ -152,7 +152,7 @@ async function openProteinDetail(uniprotId, { pushHistory = true } = {}) {
       <p><strong>Protein:</strong> ${p.protein_name || "—"}</p>
       ${p.organism ? `<p><strong>Organism:</strong> ${p.organism}</p>` : ""}
       ${p.gene_syn ? `<p><strong>Synonyms:</strong> ${p.gene_syn}</p>` : ""}
-      <p>
+      <p><strong>References:</strong>
         <a class="publication-link" href="https://www.uniprot.org/uniprotkb/${p.uniprot_id}" target="_blank" rel="noopener">UniProt entry</a>
         ${p.entrez_id ? ` · <a class="publication-link" href="https://www.ncbi.nlm.nih.gov/gene/${p.entrez_id}" target="_blank" rel="noopener">NCBI entry</a>` : ""}
       </p>
