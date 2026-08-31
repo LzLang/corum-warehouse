@@ -60,7 +60,7 @@ router.post("/complexes/:id/edit", (req, res) => {
 
 // POST /admin/complexes/:id/delete - Handle form submission to delete an existing complex
 // Path Parameter:
-// - id: the ID of the complex to edit
+// - id: the ID of the complex to delete
 router.post("/complexes/:id/delete", (req, res, next) => {
   try {
     Complex.deleteOne(Number(req.params.id));
@@ -72,7 +72,7 @@ router.post("/complexes/:id/delete", (req, res, next) => {
 
 // POST /admin/complexes/:id/subunits - Handle form submission to add a subunit to a complex
 // Path Parameter:
-// - id: the ID of the complex to edit
+// - id: the ID of the complex
 router.post("/complexes/:id/subunits", (req, res) => {
   try {
     Complex.addSubunit(Number(req.params.id), req.body.uniprot_id);
@@ -85,7 +85,7 @@ router.post("/complexes/:id/subunits", (req, res) => {
 
 // POST /admin/complexes/:id/subunits/:uniprotId/delete - Handle form submission to remove a subunit from a complex
 // Path Parameters:
-// - id: the ID of the complex to edit
+// - id: the ID of the complex to delete the subunit from
 // - uniprotId: the UniProt ID of the subunit to remove
 router.post("/complexes/:id/subunits/:uniprotId/delete", (req, res) => {
   Complex.removeSubunit(Number(req.params.id), req.params.uniprotId);
