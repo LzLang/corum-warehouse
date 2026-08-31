@@ -40,4 +40,24 @@ router.get("/top-reused-proteins", (req, res, next) => {
   }
 });
 
+router.get("/organism-distribution", (req, res, next) => {
+  try {
+    const db = getDb();
+
+    const rows = db
+      .prepare(
+        `SELECT organism, COUNT(*) AS complex_count
+         FROM complex
+         WHERE organism IS NOT NULL
+         GROUP BY organism
+         ORDER BY complex_count DESC`
+      )
+      .all();
+
+    res.json({ data: rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

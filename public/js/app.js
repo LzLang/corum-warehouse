@@ -58,15 +58,43 @@ async function runSearch() {
 // Function to open the detail overlay for a specific complex by its ID
 async function openComplexDetail(id) {
   el2.overlay.hidden = false;
+  el2.detailContent.innerHTML = `<p style="color:var(--text-faint)">Loading…</p>`;
+
   const c = await API.getComplex(id);
+
+  const goTags = c.goTerms.map(g => `<li title="${g.go_id}">${g.description || g.go_id}</li>`).join("");
+  const funcatTags = c.funcatTerms.map(f => `<li title="${f.funcat_id}">${f.description || f.funcat_id}</li>`).join("");
+
   el2.detailContent.innerHTML = `
+    <div style="font-family:var(--font-mono);color:var(--text-faint);font-size:0.8rem">Complex ID ${c.complex_id}</div>
     <h2>${c.complex_name}</h2>
-    <p>${c.subunits.length} Subunits</p>
+
     <div id="diagramSlot"></div>
+
+    <div class="detail-section">
+      <h4>Key data</h4>
+      <p><strong>Organism:</strong> ${c.organism}</p>
+      ${c.cell_line ? `<p><strong>Cell line:</strong> ${c.cell_line}</p>` : ""}
+      <p><strong>Method:</strong> ${c.purification_method}</p>
+      ${c.synonyms ? `<p><strong>Synonyms:</strong> ${c.synonyms}</p>` : ""}
+      <p><strong>Publication:</strong> <a class="publication-link" href="https://pubmed.ncbi.nlm.nih.gov/${c.pubmed_id}" target="_blank" rel="noopener">PMID ${c.pubmed_id}</a></p>
+    </div>
+
+    ${c.complex_comment ? `<div class="detail-section"><h4>Description</h4><p>${c.complex_comment}</p></div>` : ""}
+
+    ${c.disease_comment ? `
+      <div class="detail-section disease-highlight">
+        <h4>⚕ Disease comment</h4>
+        <p>${c.disease_comment}</p>
+      </div>` : ""}
+
+    ${c.subunits_comment ? `<div class="detail-section"><h4>Subunits comment</h4><p>${c.subunits_comment}</p></div>` : ""}
+
+    ${goTags ? `<div class="detail-section"><h4>GO-Terms</h4><ul class="tag-list">${goTags}</ul></div>` : ""}
+    ${funcatTags ? `<div class="detail-section"><h4>FunCat-Terms</h4><ul class="tag-list">${funcatTags}</ul></div>` : ""}
   `;
-  // Render the complex diagram in the detail overlay using the subunits of the complex
+
   document.getElementById("diagramSlot").innerHTML = renderComplexDiagram(c.subunits);
-  // Add click event listeners to each protein node in the diagram to open the protein detail overlay
   document.querySelectorAll(".diagram-node").forEach((node) => {
     node.addEventListener("click", () => openProteinDetail(node.dataset.uniprot));
   });
@@ -91,7 +119,11 @@ async function openProteinDetail(uniprotId) {
 
 // Function to render the subunit distribution and top reused proteins charts using Chart.js
 async function renderPlots() {
-  const [dist, top] = await Promise.all([API.subunitDistribution(), API.topReusedProteins(10)]);
+  const [dist, top, orgs] = await Promise.all([
+    API.subunitDistribution(),
+    API.topReusedProteins(10),
+    API.organismDistribution()
+  ]);
   new Chart(document.getElementById("sizeChart"), {
     type: "bar",
     data: { labels: dist.data.map((d) => d.subunit_count), datasets: [{ data: dist.data.map((d) => d.complex_count) }] },
@@ -99,6 +131,14 @@ async function renderPlots() {
   new Chart(document.getElementById("reuseChart"), {
     type: "bar",
     data: { labels: top.data.map((d) => d.gene_name), datasets: [{ data: top.data.map((d) => d.complex_count) }] },
+  });
+  new Chart(document.getElementById("organismChart"), {
+    type: "bar",
+    data: {
+      labels: orgs.data.map(d => d.organism),
+      datasets: [{ data: orgs.data.map(d => d.complex_count), backgroundColor: "#e8a548" }],
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { type: "logarithmic" } } },
   });
 }
 

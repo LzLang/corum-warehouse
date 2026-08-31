@@ -228,6 +228,34 @@ button:active { transform: translateY(1px); }
 }
 #detailContent li:hover { background: rgba(69, 224, 197, 0.08); }
 
+.publication-link { color: #e8a548; }
+
+.detail-section { margin-top: 20px; }
+.detail-section h4 {
+  font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--text-muted); margin: 0 0 8px;
+}
+.detail-section p { margin: 0 0 6px; font-size: 0.9rem; line-height: 1.5; }
+
+.disease-highlight {
+  background: rgba(232, 165, 72, 0.08);
+  border: 1px solid var(--accent-amber);
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+.disease-highlight h4 { color: var(--accent-amber); }
+
+.tag-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-list li {
+  font-family: var(--font-mono); font-size: 0.74rem;
+  background: var(--surface-raised); border: 1px solid var(--border);
+  border-radius: 4px; padding: 3px 8px; color: var(--text-muted);
+}
+.diagram-node__label { font-family: var(--font-mono); font-size: 8.5px; fill: var(--text-muted); }
+.diagram-node:hover .diagram-node__circle { fill: var(--accent-cyan-dim); stroke: var(--accent-cyan); }
+.diagram-node:hover .diagram-node__label { fill: var(--accent-cyan); }
+.diagram-overflow { font-family: var(--font-mono); font-size: 9px; fill: var(--text-faint); }
+
 /* ---------- Diagram ---------- */
 .diagram { width: 100%; max-width: 260px; display: block; margin: 12px auto; }
 .diagram-edge { stroke: var(--border-bright); stroke-width: 1.4; }
@@ -239,6 +267,7 @@ button:active { transform: translateY(1px); }
   transition: fill 0.15s ease, stroke 0.15s ease;
 }
 .diagram-node__circle:hover { fill: var(--accent-cyan-dim); stroke: var(--accent-cyan); cursor: pointer; }
+
 
 /* ---------- Plots ---------- */
 .plots {
